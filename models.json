@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "_note": "${VAR} values must be expanded by the loader from environment variables. Never put real keys here.",
+  "providers": {
+    "main": { "api": "openai-compatible", "base_url": "${LLM_BASE_URL}", "api_key": "${LLM_API_KEY}" },
+    "backup": { "api": "openai-compatible", "base_url": "${LLM_FALLBACK_BASE_URL}", "api_key": "${LLM_FALLBACK_API_KEY}" }
+  },
+  "models": {
+    "primary": { "provider": "main", "model": "${MODEL_PRIMARY}", "use_for": ["planning", "coding"] },
+    "fast": { "provider": "main", "model": "${MODEL_FAST}", "use_for": ["captions", "formatting"] },
+    "fallback": { "provider": "backup", "model": "${MODEL_FALLBACK}", "use_for": ["on_error"] }
+  },
+  "routing": {
+    "default": "primary",
+    "tasks": { "planning": "primary", "coding": "primary", "captions": "fast", "formatting": "fast" },
+    "fallback_chain": ["fallback"],
+    "fallback_on": ["timeout", "connection_error", "rate_limit", "server_error"],
+    "timeout_seconds": 60,
+    "max_retries": 1
+  }
+}
