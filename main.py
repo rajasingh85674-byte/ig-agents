@@ -1,0 +1,262 @@
+"""Android entry point (Kivy). Controller holds the logic; build_app() is the UI."""
+import contextlib
+import io
+import json
+import os
+import re
+import shlex
+import threading
+import uuid
+from pathlib import Path
+
+from agents import analytics_agent, animator_agent, instagram_publisher as ig
+from agents import planner_agent, publisher_agent
+from core import review_cli, store, voice_status
+
+
+def parse_env(text):
+    """Read 'export KEY=value' lines. Nothing is executed."""
+    found = {}
+    for line in text.splitlines():
+        m = re.match(r"\s*(?:export\s+)?([A-Z][A-Z0-9_]*)=(.*)", line)
+        if m:
+            found[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
+    return found
+
+
+class Controller:
+    def __init__(self, data_dir):
+        # app-private storage: survives APK updates
+        self.dir = Path(data_dir)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.state = self.dir / "state.json"
+        self.reels = self.dir / "reels.json"
+        self.exports = self.dir / "exports"
+        self.env_file = self.dir / ".ig_env"
+        voice_status.LOG = self.dir / "voice_log.txt"
+        voice_status.AUDIO = self.dir / "voice_last.audio"
+        if not self.state.exists():
+            store.write_json(self.state, {"version": 1, "winner_reel": None, "review_queue": []})
+        for path in (Path.home() / ".ig_env", self.env_file):
+            if path.is_file():
+                os.environ.update(parse_env(path.read_text(encoding="utf-8")))
+
+    def save_env(self, text):
+        values = parse_env(text)
+        if not values:
+            raise ValueError("No KEY=value lines found")
+        self.env_file.write_text(text, encoding="utf-8")
+        os.chmod(self.env_file, 0o600)
+        os.environ.update(values)
+        return f"Saved {len(values)} settings"
+
+    def save_reels(self, text):
+        reels = json.loads(text)
+        if not isinstance(reels, list) or not all(isinstance(r, dict) for r in reels):
+            raise ValueError("Reels must be a JSON list of objects")
+        store.write_json(self.reels, reels)
+        return f"Saved {len(reels)} reels"
+
+    def analyze(self):
+        with voice_status.status("analytics"):
+            best = analytics_agent.run(self.state, self.reels)
+        return "\n".join(f"{r.get('id')}  score={r['score']}" for r in best)
+
+    def ideas(self, prompt, count=3):
+        winner = store.read_json(self.state).get("winner_reel") or {}
+        if not prompt and not winner:
+            raise ValueError("Type a topic, or run Analyze first")
+        out = []
+        with voice_status.status("planner"):
+            for n in range(1, count + 1):
+                source = {**winner, "new_topic": prompt, "variation": n}
+                out.append(planner_agent.plan(source))
+        return out
+
+    def choose(self, brief):
+        state = store.read_json(self.state)
+        item = {"id": uuid.uuid4().hex[:8], "status": "pending",
+                "source_id": (state.get("winner_reel") or {}).get("id"),
+                "created_at": review_cli.now(), "brief": brief}
+        state.setdefault("review_queue", []).append(item)
+        store.write_json(self.state, state)
+        return item["id"]
+
+    def items(self):
+        return store.read_json(self.state).get("review_queue", [])
+
+    def edit(self, item_id, text):
+        return review_cli.edit(self.state, item_id, editor=lambda _: text)
+
+    def decide(self, item_id, status):
+        review_cli.decide(self.state, item_id, status)
+        return f"{item_id} {status}. Nothing was posted."
+
+    def export(self):
+        self.exports.mkdir(exist_ok=True)
+        with voice_status.status("publisher"):
+            done = publisher_agent.run(self.state, self.exports)
+        return f"Exported {len(done)} to {self.exports}"
+
+    def animate(self, item_id):
+        with voice_status.status("animator"):
+            animator_agent.render(item_id, self.exports)
+
+    def publish(self, item_id, video_url, dry_run=True, confirm=""):
+        if dry_run:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                ig.preview(self.state, item_id, os.environ)
+            return out.getvalue()
+        if not item_id or confirm != item_id:
+            raise ValueError("Type the selected id to confirm a real post")
+        with voice_status.status("instagram_publisher"):
+            media = ig.publish(item_id, video_url, self.state, self.exports)
+        return f"Published, media id {media}"
+
+
+def build_app():
+    from kivy.app import App
+    from kivy.clock import Clock
+    from kivy.core.window import Window
+    from kivy.metrics import dp
+    from kivy.uix.boxlayout import BoxLayout
+    from kivy.uix.button import Button
+    from kivy.uix.gridlayout import GridLayout
+    from kivy.uix.scrollview import ScrollView
+    from kivy.uix.textinput import TextInput
+    from kivy.uix.togglebutton import ToggleButton
+
+    dark = dict(background_normal="", background_color=(.16, .18, .22, 1))
+
+    def field(hint, height=44, **kw):
+        return TextInput(hint_text=hint, size_hint_y=None, height=dp(height),
+                         background_color=(.11, .12, .15, 1),
+                         foreground_color=(.95, .95, .95, 1),
+                         cursor_color=(1, 1, 1, 1), **kw)
+
+    def grid(cols):
+        g = GridLayout(cols=cols, size_hint_y=None, spacing=dp(4))
+        g.bind(minimum_height=g.setter("height"))
+        return g
+
+    def button(text, action):
+        b = Button(text=text, size_hint_y=None, height=dp(44), **dark)
+        b.bind(on_release=lambda _: action())
+        return b
+
+    class IGApp(App):
+        def build(self):
+            Window.clearcolor = (.06, .07, .09, 1)
+            Window.softinput_mode = "below_target"
+            self.c = Controller(self.user_data_dir)
+            self.selected, self.busy = "", False
+
+            self.command = field("Topic / video idea prompt", multiline=False)
+            self.editor = field("Brief JSON, reels JSON, or export lines from .ig_env", 180)
+            self.url = field("Public https video URL", multiline=False)
+            self.confirm = field("Real post only: type selected id", multiline=False)
+            self.dry = ToggleButton(text="DRY RUN: ON", state="down",
+                                    size_hint_y=None, height=dp(44), **dark)
+            self.dry.bind(state=lambda b, s: setattr(
+                b, "text", "DRY RUN: ON" if s == "down" else "LIVE POST MODE"))
+            self.log = field("Status", 160, readonly=True)
+            self.list = grid(1)
+
+            actions = grid(2)
+            for text, fn in (
+                    ("Get 3 ideas", self.get_ideas),
+                    ("Analyze reels", lambda: self.run(self.c.analyze)),
+                    ("Save reels JSON", lambda: self.run(self.c.save_reels, self.editor.text)),
+                    ("Save env", self.save_env),
+                    ("Show queue", self.show_queue),
+                    ("Save edit", lambda: self.run(self.c.edit, self.selected, self.editor.text)),
+                    ("Approve", lambda: self.run(self.c.decide, self.selected, "approved")),
+                    ("Reject", lambda: self.run(self.c.decide, self.selected, "rejected")),
+                    ("Export", lambda: self.run(self.c.export)),
+                    ("Animate", lambda: self.run(self.c.animate, self.selected)),
+                    ("Publish / preview", self.publish)):
+                actions.add_widget(button(text, fn))
+
+            page = grid(1)
+            page.padding = dp(8)
+            for w in (self.command, actions, self.list, self.editor, self.url,
+                      self.confirm, self.dry, self.log):
+                page.add_widget(w)
+            root = BoxLayout()
+            scroll = ScrollView()
+            scroll.add_widget(page)
+            root.add_widget(scroll)
+            return root
+
+        def run(self, fn, *args, then=None):
+            if self.busy:
+                self.log.text = "Please wait, still working."
+                return
+            self.busy, self.log.text = True, "Working..."
+
+            def work():
+                try:
+                    result, ok = fn(*args), True
+                except BaseException as e:  # agents raise SystemExit
+                    result, ok = voice_status.redact(str(e) or type(e).__name__, os.environ), False
+
+                def finish(_):
+                    self.busy = False
+                    if ok and then:
+                        self.log.text = "Done. Pick one above."
+                        then(result)
+                    else:
+                        self.log.text = str(result or "Done")
+                Clock.schedule_once(finish)
+            threading.Thread(target=work, daemon=True).start()
+
+        def fill(self, rows):
+            self.list.clear_widgets()
+            for label, action in rows:
+                self.list.add_widget(button(label[:60], action))
+
+        def show(self, data):
+            self.editor.text = json.dumps(data, ensure_ascii=False, indent=2)
+
+        def get_ideas(self):
+            self.run(self.c.ideas, self.command.text.strip(), then=lambda ideas: self.fill(
+                (f"Choose: {b['hook']}", lambda b=b: self.pick(b)) for b in ideas))
+
+        def pick(self, brief):
+            if self.busy:
+                return
+            self.selected = self.c.choose(brief)
+            self.show(brief)
+            self.log.text = f"Added {self.selected} as pending"
+            self.list.clear_widgets()
+
+        def show_queue(self):
+            def select(item):
+                self.selected = item["id"]
+                self.confirm.text = ""
+                self.show(item["brief"])
+                self.log.text = f"Selected {item['id']} ({item['status']})"
+            self.fill((f"{i['id']} [{i['status']}] {i['brief']['hook']}",
+                       lambda i=i: select(i)) for i in self.c.items())
+
+        def save_env(self):
+            self.run(self.c.save_env, self.editor.text)
+            self.editor.text = ""  # don't leave keys on screen
+
+        def publish(self):
+            dry = self.dry.state == "down"
+            self.run(self.c.publish, self.selected, self.url.text.strip(), dry,
+                     self.confirm.text.strip())
+            self.dry.state, self.confirm.text = "down", ""
+
+    return IGApp()
+
+
+if __name__ == "__main__":
+    try:  # Android has no system CA file for urllib
+        import certifi
+        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+    except ImportError:
+        pass
+    build_app().run()

@@ -52,6 +52,8 @@ Instagram agents, developed and run from Android/Termux.
 - [x] core/live_check.py, RUNBOOK.md, final_verified.zip (offline tests only)
 - [x] Offline tests passed in Termux (21, reported by user)
 - [x] setup_env.sh, GitHub steps, ig_agents_complete.zip
+- [x] main.py (Kivy UI), buildozer.spec, apk.yml (APK not yet built)
 - [ ] Run live checks in Termux with real credentials
+- [ ] Build APK in GitHub Actions and test on phone
 - [ ] Verify Instagram API access, host and version with a real professional account
 - [ ] Choose a video API and connect animator_agent
