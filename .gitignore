@@ -1,0 +1,7 @@
+state.json
+state.json.bak
+*.env
+.ig_env
+__pycache__/
+*.pyc
+.DS_Store
