@@ -6,12 +6,33 @@ import os
 import re
 import shlex
 import threading
+import traceback
 import uuid
 from pathlib import Path
 
-from agents import analytics_agent, animator_agent, instagram_publisher as ig
-from agents import planner_agent, publisher_agent
-from core import review_cli, store, voice_status
+# A failed project import must reach the screen, not close the app.
+BOOT_ERROR = ""
+try:
+    from agents import analytics_agent, animator_agent, instagram_publisher as ig
+    from agents import planner_agent, publisher_agent
+    from core import review_cli, store, voice_status
+except BaseException:
+    BOOT_ERROR = traceback.format_exc()
+
+
+def log_crash(text, folder=None):
+    """Append to crash.log in private storage, with keys and tokens masked."""
+    for key, value in os.environ.items():
+        if len(value) > 3 and key.endswith(("KEY", "TOKEN", "SECRET")):
+            text = text.replace(value, "***")
+    try:
+        folder = folder or os.environ.get("ANDROID_PRIVATE") or os.getcwd()
+        with open(os.path.join(folder, "crash.log"), "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+    except OSError:
+        pass
+    print(text)
+    return text
 
 
 def parse_env(text):
@@ -20,7 +41,10 @@ def parse_env(text):
     for line in text.splitlines():
         m = re.match(r"\s*(?:export\s+)?([A-Z][A-Z0-9_]*)=(.*)", line)
         if m:
-            found[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
+            try:
+                found[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
+            except ValueError:  # unbalanced quote: skip that line only
+                pass
     return found
 
 
@@ -38,8 +62,11 @@ class Controller:
         if not self.state.exists():
             store.write_json(self.state, {"version": 1, "winner_reel": None, "review_queue": []})
         for path in (Path.home() / ".ig_env", self.env_file):
-            if path.is_file():
-                os.environ.update(parse_env(path.read_text(encoding="utf-8")))
+            try:
+                if path.is_file():
+                    os.environ.update(parse_env(path.read_text(encoding="utf-8")))
+            except (OSError, UnicodeError):
+                log_crash(f"Could not read {path.name}", str(self.dir))
 
     def save_env(self, text):
         values = parse_env(text)
@@ -147,6 +174,34 @@ def build_app():
 
     class IGApp(App):
         def build(self):
+            try:
+                if BOOT_ERROR:
+                    return self.error_screen(BOOT_ERROR)
+                return self.build_main()
+            except BaseException:
+                return self.error_screen(traceback.format_exc())
+
+        def on_start(self):
+            try:
+                if not BOOT_ERROR and hasattr(self, "c"):
+                    self.c.items()  # reads state.json; never overwrites it
+            except BaseException:
+                self.log.text = log_crash(traceback.format_exc(), self.user_data_dir)
+
+        def error_screen(self, text):
+            text = log_crash(text, self.user_data_dir)
+            box = BoxLayout(orientation="vertical", padding=dp(8))
+            view = TextInput(text=text, readonly=True)
+
+            def copy():
+                from kivy.core.clipboard import Clipboard
+                Clipboard.copy(text)
+
+            box.add_widget(view)
+            box.add_widget(button("Copy error", copy))
+            return box
+
+        def build_main(self):
             Window.clearcolor = (.06, .07, .09, 1)
             Window.softinput_mode = "below_target"
             self.c = Controller(self.user_data_dir)
