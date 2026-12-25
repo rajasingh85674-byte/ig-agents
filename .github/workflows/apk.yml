@@ -1,0 +1,62 @@
+name: apk
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fill in missing files only (each one is reported)
+        run: |
+          [ -f ig_agents_backup.zip ] || exit 0
+          unzip -Z1 ig_agents_backup.zip | grep -E '^(main\.py|buildozer\.spec|config_loader\.py|(agents|core|config)/.+\.(py|json))$' |
+          while read -r f; do
+            [ -f "$f" ] && continue
+            unzip -q ig_agents_backup.zip "$f" && echo "::warning::$f was missing, taken from zip"
+          done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Check settings and startup imports
+        run: |
+          for k in p4a.branch android.api android.minapi android.ndk requirements; do
+            sed -n '/^\[app\]/,/^\[buildozer\]/p' buildozer.spec | grep -q "^$k *=" ||
+              { echo "::error::$k missing in [app] of buildozer.spec"; exit 1; }
+          done
+          grep -q BOOT_ERROR main.py || { echo "::error::main.py is the old version"; exit 1; }
+          python -m compileall -q main.py config_loader.py agents core
+          python -c "import main, sys; print(main.BOOT_ERROR); sys.exit(bool(main.BOOT_ERROR))"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip patch autoconf automake autopoint gettext libtool libtool-bin libltdl-dev pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          pip install buildozer==1.5.0 cython==0.29.36 setuptools virtualenv
+      - name: Build APK
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Show errors
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          grep -nE "error:|Error:|FAILED|Traceback|Command failed" build.log | tail -30
+          tail -40 build.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: igagents-debug-apk
+          path: bin/*.apk
+          if-no-files-found: error
