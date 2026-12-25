@@ -253,19 +253,26 @@ def build_app():
             def work():
                 try:
                     result, ok = fn(*args), True
-                except BaseException as e:  # agents raise SystemExit
-                    result, ok = voice_status.redact(str(e) or type(e).__name__, os.environ), False
+                except BaseException as e:
+                    tb = traceback.format_exc()
+                    folder = getattr(self, "user_data_dir", None)
+                    try:
+                        tb = log_crash(tb, folder)
+                    except Exception:
+                        pass
+                    result, ok = voice_status.redact(tb or str(e) or type(e).__name__, os.environ), False
 
                 def finish(_):
                     self.busy = False
-                    if ok and then:
-                        self.log.text = "Done. Pick one above."
-                        then(result)
-                    else:
-                        self.log.text = str(result or "Done")
-                Clock.schedule_once(finish)
-            threading.Thread(target=work, daemon=True).start()
-
+                    try:
+                        if ok and then:
+                            self.log.text = "Done. Pick one above."
+                            then(result)
+                        else:
+                            self.log.text = str(result) or "Done"
+                    except Exception:
+                        err = log_crash(traceback.format_exc(), getattr(self, "user_data_dir", None))
+                        self.log.text = err[-1200:]
         def fill(self, rows):
             self.list.clear_widgets()
             for label, action in rows:
