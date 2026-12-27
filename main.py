@@ -183,6 +183,7 @@ def build_app():
                 return self.error_screen(traceback.format_exc())
 
         def on_start(self):
+            pass
         last_err = read_last_crash()
         if last_err:
             print('[CRASH_GUARD]', last_err)
