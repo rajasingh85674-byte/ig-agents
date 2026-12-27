@@ -1,3 +1,4 @@
+from crash_guard import install_crash_hooks, read_last_crash, clear_last_crash
 """Android entry point (Kivy). Controller holds the logic; build_app() is the UI."""
 import contextlib
 import io
@@ -182,6 +183,9 @@ def build_app():
                 return self.error_screen(traceback.format_exc())
 
         def on_start(self):
+        last_err = read_last_crash()
+        if last_err:
+            print('[CRASH_GUARD]', last_err)
             try:
                 if not BOOT_ERROR and hasattr(self, "c"):
                     self.c.items()  # reads state.json; never overwrites it
@@ -322,3 +326,5 @@ if __name__ == "__main__":
     except ImportError:
         pass
     build_app().run()
+
+install_crash_hooks()
