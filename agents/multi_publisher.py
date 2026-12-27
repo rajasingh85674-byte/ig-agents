@@ -21,7 +21,18 @@ def publish(item_id, platform, dry_run=approval_queue.DRY_RUN, confirm="",
     if confirm != item_id:
         raise SystemExit("Live post needs --confirm with the same id")
     if platform == "youtube":
-        raise SystemExit("YouTube live upload is not implemented yet")
+        if not (exports / item_id).exists():
+            exports.mkdir(parents=True, exist_ok=True)
+            publisher_agent.export_item(item, exports)
+        videos = sorted((exports / item_id).glob("*.mp4"))
+        if not videos and video_url and Path(video_url).exists():
+            videos = [Path(video_url)]
+        if not videos:
+            raise SystemExit(f"YouTube upload ke liye .mp4 nahi mila: {exports / item_id}")
+        title = (item.get("brief") or {}).get("title") or f"Draft {item_id}"
+        desc = (item.get("brief") or {}).get("caption") or ""
+        yt_id = _upload_youtube_via_core(videos[0], title=title, description=desc, privacy="unlisted")
+        return f"Published YouTube: {yt_id}"
     if not (exports / item_id).exists():
         exports.mkdir(parents=True, exist_ok=True)
         publisher_agent.export_item(item, exports)
