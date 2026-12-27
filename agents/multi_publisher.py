@@ -1,3 +1,4 @@
+import importlib.util
 """Instagram / YouTube wrapper with approval and dry-run checks.
 
 python -m agents.multi_publisher ID instagram|youtube
@@ -7,9 +8,38 @@ import argparse
 
 from agents import instagram_publisher, publisher_agent
 from core import approval_queue, store
+from pathlib import Path
+import inspect
 
 PLATFORMS = ("instagram", "youtube")
 
+
+def _upload_youtube_via_core(video_path: Path, title: str, description: str = "", privacy: str = "unlisted"):
+    core_path = Path.home() / "cyberpunk-ai-uploader" / "uploader_core.py"
+    if not core_path.exists():
+        raise FileNotFoundError(f"uploader_core.py not found: {core_path}")
+    spec = importlib.util.spec_from_file_location("uploader_core", str(core_path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for fn_name in ("upload_video", "upload_youtube", "upload"):
+        fn = getattr(mod, fn_name, None)
+        if not callable(fn):
+            continue
+        params = inspect.signature(fn).parameters
+        kwargs = {}
+        if "title" in params:
+            kwargs["title"] = title
+        if "description" in params:
+            kwargs["description"] = description
+        for k in ("privacy", "privacy_status", "visibility"):
+            if k in params:
+                kwargs[k] = privacy
+                break
+        try:
+            return fn(str(video_path), **kwargs)
+        except TypeError:
+            return fn(str(video_path), title, description)
+    raise AttributeError("No upload function found in uploader_core.py")
 
 def publish(item_id, platform, dry_run=approval_queue.DRY_RUN, confirm="",
             video_url="", state_path=store.STATE, exports=publisher_agent.EXPORTS):
@@ -53,3 +83,5 @@ def main(argv=None):
 
 if __name__ == "__main__":
     main()
+
+
