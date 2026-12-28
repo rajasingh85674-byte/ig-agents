@@ -1,3 +1,8 @@
+from pathlib import Path as _Path
+try:
+    from core.voice_agents import FiveAgentVoiceOrchestrator
+except Exception:
+    FiveAgentVoiceOrchestrator = None
 """Android entry point (Kivy). Controller holds the logic; build_app() is the UI."""
 import contextlib
 import io
@@ -230,13 +235,34 @@ def build_app():
                     ("Reject", lambda: self.run_task(self.c.decide, self.selected, "rejected")),
                     ("Export", lambda: self.run_task(self.c.export)),
                     ("Animate", lambda: self.run_task(self.c.animate, self.selected)),
-                    ("Publish / preview", self.publish)):
+                    ("Publish / preview", self.publish),
+            ("Voice 5-Agents", lambda: self.run_task(self._run_voice_agents)),
+            ("Preview Video", lambda: self.run_task(self._run_preview_video))):
                 actions.add_widget(button(text, fn))
 
-            page = grid(1)
+            from kivy.uix.image import Image as _KivyImage
+        self.preview_img = _KivyImage(source='assets/anime/scene1.png' if _Path('assets/anime/scene1.png').exists() else '', size_hint_y=None, height=dp(180))
+        self.voice_orch = None
+        def _voice_log(msg):
+            from kivy.clock import Clock
+            def _upd(_dt):
+                cur = getattr(self.log, 'text', '') or ''
+                self.log.text = (cur + '\n' + str(msg))[-4000:]
+                for cand in ('assets/anime/scene2.png', 'assets/anime/scene1.png'):
+                    if _Path(cand).exists() and hasattr(self, 'preview_img'):
+                        self.preview_img.source = cand
+                        self.preview_img.reload()
+                        break
+            Clock.schedule_once(_upd, 0)
+        if FiveAgentVoiceOrchestrator is not None:
+            try:
+                self.voice_orch = FiveAgentVoiceOrchestrator(self.c, _voice_log, dry_run=bool(getattr(self.dry, 'active', True)))
+            except Exception as _e:
+                _voice_log(f'[VoiceInit] {_e}')
+        page = grid(1)
             page.padding = dp(8)
             for w in (self.command, actions, self.list, self.editor, self.url,
-                      self.confirm, self.dry, self.log):
+                      self.confirm, self.dry, self.preview_img, self.log):
                 page.add_widget(w)
             root = BoxLayout()
             scroll = ScrollView()
@@ -349,3 +375,20 @@ if __name__ == "__main__":
         report("2: app closed without an exception")
     except BaseException:
         report(log_crash(traceback.format_exc()))
+
+    def _run_voice_agents(self):
+        cmd = (getattr(self.command, 'text', '') or '').strip() or f'comedy reel {self.selected}'
+        if not self.voice_orch:
+            return 'Voice orchestrator not loaded'
+        self.voice_orch.ctx.selected_id = self.selected
+        self.voice_orch.ctx.dry_run = bool(getattr(self.dry, 'active', True))
+        confirmed = bool(getattr(self.confirm, 'active', False))
+        return self.voice_orch.hear_and_route(cmd, confirmed=confirmed)
+
+    def _run_preview_video(self):
+        if not self.voice_orch:
+            return 'Voice orchestrator not loaded'
+        for cand in ('output/reel_01.mp4', 'assets/anime/scene1.png'):
+            if _Path(cand).exists():
+                return self.voice_orch.preview_video(cand)
+        return self.voice_orch.preview_video('output/reel_01.mp4')
