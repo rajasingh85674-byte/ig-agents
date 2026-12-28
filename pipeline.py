@@ -77,7 +77,7 @@ def generate_scene_video(scene: Scene, out_mp4: Path) -> Path:
     imgs = sorted(
         [x for x in assets_dir.glob("*") if x.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}],
     ) if assets_dir.exists() else []
-    d = scene.duration_sec
+    d = scene.get("duration_sec", scene.get("duration", 4)) if isinstance(scene, dict) else getattr(scene, "duration_sec", getattr(scene, "duration", 4))
     if imgs:
         img = imgs[hash(scene.visual_prompt) % len(imgs)]
         frames = max(1, d * 25)
@@ -85,7 +85,7 @@ def generate_scene_video(scene: Scene, out_mp4: Path) -> Path:
             f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
             f"zoompan=z='min(zoom+0.0015,1.15)':d={frames}:s=1080x1920:fps=25,format=yuv420p"
         )
-        safe_txt = scene.dialogue.replace("'", "").replace(":", " ")
+        safe_txt = (scene.get("dialogue", "") if isinstance(scene, dict) else getattr(scene, "dialogue", "")).replace("'", "").replace(":", " ")
         vf_sub = (
             f"{vf},drawbox=x=60:y=1520:w=960:h=240:color=black@0.55:t=fill,"
             f"drawtext=text='{safe_txt}':fontcolor=white:fontsize=44:x=(w-text_w)/2:y=1615"
