@@ -62,7 +62,12 @@ if __name__ == "__main__":
         exported = run()
         for folder in exported:
             print(folder)
-            if not json.loads((folder / "bundle.json").read_text(encoding="utf-8"))["caption"]:
+            bundle_path = folder / "bundle.json"
+            if not bundle_path.exists():
+                print("  WARNING: missing bundle.json")
+                continue
+            bundle_data = json.loads(bundle_path.read_text(encoding="utf-8"))
+            if not bundle_data.get("caption"):
                 print("  WARNING: no caption; add one before posting.")
         if not exported:
             print("Nothing new to export.")
