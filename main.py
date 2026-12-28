@@ -1,4 +1,3 @@
-from crash_guard import install_crash_hooks, read_last_crash, clear_last_crash
 """Android entry point (Kivy). Controller holds the logic; build_app() is the UI."""
 import contextlib
 import io
@@ -183,10 +182,6 @@ def build_app():
                 return self.error_screen(traceback.format_exc())
 
         def on_start(self):
-            pass
-        last_err = read_last_crash()
-        if last_err:
-            print('[CRASH_GUARD]', last_err)
             try:
                 if not BOOT_ERROR and hasattr(self, "c"):
                     self.c.items()  # reads state.json; never overwrites it
@@ -258,26 +253,19 @@ def build_app():
             def work():
                 try:
                     result, ok = fn(*args), True
-                except BaseException as e:
-                    tb = traceback.format_exc()
-                    folder = getattr(self, "user_data_dir", None)
-                    try:
-                        tb = log_crash(tb, folder)
-                    except Exception:
-                        pass
-                    result, ok = voice_status.redact(tb or str(e) or type(e).__name__, os.environ), False
+                except BaseException as e:  # agents raise SystemExit
+                    result, ok = voice_status.redact(str(e) or type(e).__name__, os.environ), False
 
                 def finish(_):
                     self.busy = False
-                    try:
-                        if ok and then:
-                            self.log.text = "Done. Pick one above."
-                            then(result)
-                        else:
-                            self.log.text = str(result) or "Done"
-                    except Exception:
-                        err = log_crash(traceback.format_exc(), getattr(self, "user_data_dir", None))
-                        self.log.text = err[-1200:]
+                    if ok and then:
+                        self.log.text = "Done. Pick one above."
+                        then(result)
+                    else:
+                        self.log.text = str(result or "Done")
+                Clock.schedule_once(finish)
+            threading.Thread(target=work, daemon=True).start()
+
         def fill(self, rows):
             self.list.clear_widgets()
             for label, action in rows:
@@ -320,12 +308,40 @@ def build_app():
     return IGApp()
 
 
-if __name__ == "__main__":
-    try:  # Android has no system CA file for urllib
-        import certifi
-        os.environ.setdefault("SSL_CERT_FILE", certifi.where())
-    except ImportError:
-        pass
-    build_app().run()
+def report(text):
+    """Save text as a new file in the phone's Downloads folder (Android 10+)."""
+    try:
+        import time
+        from jnius import autoclass
+        activity = autoclass("org.kivy.android.PythonActivity").mActivity
+        values = autoclass("android.content.ContentValues")()
+        values.put("_display_name", f"igagents_{int(time.time() * 1000)}.txt")
+        values.put("mime_type", "text/plain")
+        downloads = autoclass("android.provider.MediaStore$Downloads")
+        resolver = activity.getContentResolver()
+        uri = resolver.insert(downloads.EXTERNAL_CONTENT_URI, values)
+        if uri is None:
+            return
+        out = resolver.openOutputStream(uri)
+        if out is None:
+            return
+        try:
+            out.write(text.encode("utf-8"))
+        finally:
+            out.close()
+    except Exception as e:  # reporting must never cause a second crash
+        print("report failed:", e)
 
-install_crash_hooks()
+
+if __name__ == "__main__":
+    report("1: python started")
+    try:
+        try:  # Android has no system CA file for urllib
+            import certifi
+            os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+        except ImportError:
+            pass
+        build_app().run()
+        report("2: app closed without an exception")
+    except BaseException:
+        report(log_crash(traceback.format_exc()))
