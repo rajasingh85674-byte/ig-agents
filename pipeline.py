@@ -12,14 +12,64 @@ class Scene:
     visual_prompt: str
     duration_sec: int = 4
 
-def generate_script(topic: str) -> tuple[str, list[Scene]]:
-    # Step 1 (Script AI): यहाँ LLM API कॉल करें; फ़िलहाल deterministic fallback
-    title = f"Anime Chai: {topic}"
-    scenes = [
-        Scene("अरे भाई, आज फिर चाय ठंडी हो गई!", "anime boy staring at cold tea cup, dramatic zoom, 9:16", 4),
-        Scene("रुको, मैं अपना AI शेफ़ बुलाता हूँ!", "anime chef summoning glowing kettle, speed lines, 9:16", 4),
-    ]
-    return title, scenes
+def generate_script(topic: str) -> dict:
+    import json, os, urllib.request
+    from pathlib import Path
+
+    env_path = Path(".env")
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            os.environ.setdefault(k, v)
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    fallback = {
+        "title": f"{topic} anime reel",
+        "scenes": [
+            {"dialogue": f"Aaj ka topic: {topic}!", "duration": 4},
+            {"dialogue": "Wait for the twist!", "duration": 4},
+        ],
+        "tags": ["anime", "shorts", "comedy"],
+    }
+    if not api_key or api_key == "your_key_here":
+        return fallback
+
+    prompt = (
+        f'Create a short 2-scene Hindi/Hinglish anime comedy reel script about "{topic}". '
+        'Return ONLY valid JSON with keys: "title" (string), "scenes" (list of 2 objects '
+        'with "dialogue" string and "duration" integer 4), "tags" (list of 3 strings).'
+    )
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"gemini-2.5-flash:generateContent?key={api_key}"
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(text)
+        if isinstance(parsed, dict) and isinstance(parsed.get("scenes"), list) and parsed["scenes"]:
+            parsed.setdefault("title", fallback["title"])
+            parsed.setdefault("tags", fallback["tags"])
+            return parsed
+    except Exception as exc:
+        print(f"[generate_script] Gemini fallback: {exc}")
+    return fallback
 
 def generate_scene_video(scene: Scene, out_mp4: Path) -> Path:
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
