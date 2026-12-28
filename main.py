@@ -244,7 +244,7 @@ def build_app():
             root.add_widget(scroll)
             return root
 
-        def run(self, fn, *args, then=None):
+        def run_task(self, fn, *args, then=None):
             if self.busy:
                 self.log.text = "Please wait, still working."
                 return
