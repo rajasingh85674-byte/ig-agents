@@ -162,7 +162,7 @@ def run_auto_reel(topic: str, privacy: str = "unlisted") -> Path:
         title, scenes = script_data
 
     clips = [generate_scene_video(s, work / f"clip_{i}.mp4") for i, s in enumerate(scenes)]
-    voices = [generate_voice(s.dialogue, work / f"voice_{i}.wav") for i, s in enumerate(scenes)]
+    voices = [generate_voice((s.get("dialogue", "") if isinstance(s, dict) else getattr(s, "dialogue", "")), work / f"voice_{i}.wav") for i, s in enumerate(scenes)]
     final_mp4 = merge_scenes(clips, voices, work / f"{reel_id}.mp4")
 
     (work / "script.json").write_text(
