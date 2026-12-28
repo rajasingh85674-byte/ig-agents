@@ -221,15 +221,15 @@ def build_app():
             actions = grid(2)
             for text, fn in (
                     ("Get 3 ideas", self.get_ideas),
-                    ("Analyze reels", lambda: self.run(self.c.analyze)),
-                    ("Save reels JSON", lambda: self.run(self.c.save_reels, self.editor.text)),
+                    ("Analyze reels", lambda: self.run_task(self.c.analyze)),
+                    ("Save reels JSON", lambda: self.run_task(self.c.save_reels, self.editor.text)),
                     ("Save env", self.save_env),
                     ("Show queue", self.show_queue),
-                    ("Save edit", lambda: self.run(self.c.edit, self.selected, self.editor.text)),
-                    ("Approve", lambda: self.run(self.c.decide, self.selected, "approved")),
-                    ("Reject", lambda: self.run(self.c.decide, self.selected, "rejected")),
-                    ("Export", lambda: self.run(self.c.export)),
-                    ("Animate", lambda: self.run(self.c.animate, self.selected)),
+                    ("Save edit", lambda: self.run_task(self.c.edit, self.selected, self.editor.text)),
+                    ("Approve", lambda: self.run_task(self.c.decide, self.selected, "approved")),
+                    ("Reject", lambda: self.run_task(self.c.decide, self.selected, "rejected")),
+                    ("Export", lambda: self.run_task(self.c.export)),
+                    ("Animate", lambda: self.run_task(self.c.animate, self.selected)),
                     ("Publish / preview", self.publish)):
                 actions.add_widget(button(text, fn))
 
@@ -275,7 +275,7 @@ def build_app():
             self.editor.text = json.dumps(data, ensure_ascii=False, indent=2)
 
         def get_ideas(self):
-            self.run(self.c.ideas, self.command.text.strip(), then=lambda ideas: self.fill(
+            self.run_task(self.c.ideas, self.command.text.strip(), then=lambda ideas: self.fill(
                 (f"Choose: {b['hook']}", lambda b=b: self.pick(b)) for b in ideas))
 
         def pick(self, brief):
@@ -296,12 +296,12 @@ def build_app():
                        lambda i=i: select(i)) for i in self.c.items())
 
         def save_env(self):
-            self.run(self.c.save_env, self.editor.text)
+            self.run_task(self.c.save_env, self.editor.text)
             self.editor.text = ""  # don't leave keys on screen
 
         def publish(self):
             dry = self.dry.state == "down"
-            self.run(self.c.publish, self.selected, self.url.text.strip(), dry,
+            self.run_task(self.c.publish, self.selected, self.url.text.strip(), dry,
                      self.confirm.text.strip())
             self.dry.state, self.confirm.text = "down", ""
 
