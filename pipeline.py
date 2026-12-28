@@ -79,7 +79,7 @@ def generate_scene_video(scene: Scene, out_mp4: Path) -> Path:
     ) if assets_dir.exists() else []
     d = scene.get("duration_sec", scene.get("duration", 4)) if isinstance(scene, dict) else getattr(scene, "duration_sec", getattr(scene, "duration", 4))
     if imgs:
-        img = imgs[hash(scene.visual_prompt) % len(imgs)]
+        img = imgs[hash((scene.get("visual_prompt", scene.get("dialogue", "")) if isinstance(scene, dict) else getattr(scene, "visual_prompt", getattr(scene, "dialogue", "")))) % len(imgs)]
         frames = max(1, d * 25)
         vf = (
             f"scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
