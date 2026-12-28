@@ -60,11 +60,15 @@ def generate_voice(dialogue: str, out_wav: Path) -> Path:
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     import shutil
     if shutil.which("espeak-ng"):
-        subprocess.run(["espeak-ng", "-v", "hi", "-s", "160", "-p", "65", "-w", str(out_wav), dialogue], check=False)
-        if out_wav.exists() and out_wav.stat().st_size > 0:
-            return out_wav
+        for voice in ("en-us", "hi"):
+            subprocess.run(
+                ["espeak-ng", "-v", voice, "-s", "155", "-p", "65", "-w", str(out_wav), dialogue],
+                check=False,
+            )
+            if out_wav.exists() and out_wav.stat().st_size > 1024:
+                return out_wav
     subprocess.run([
-        "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "4",
+        "ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=4",
         "-c:a", "pcm_s16le", str(out_wav)
     ], check=True)
     return out_wav
