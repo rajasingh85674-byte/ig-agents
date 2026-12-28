@@ -331,6 +331,10 @@ def report(text):
             out.close()
     except Exception as e:  # reporting must never cause a second crash
         print("report failed:", e)
+        try:
+            Path(__file__).resolve().parent.joinpath("crash_last.txt").open("a", encoding="utf-8").write(text + "\n")
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
