@@ -5,3 +5,6 @@ state.json.bak
 __pycache__/
 *.pyc
 .DS_Store
+token.json
+token.json.bak
+client_secret.json
