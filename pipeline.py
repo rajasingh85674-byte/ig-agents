@@ -154,7 +154,12 @@ def merge_scenes(clips: list[Path], voices: list[Path], final_mp4: Path) -> Path
 def run_auto_reel(topic: str, privacy: str = "unlisted") -> Path:
     reel_id = uuid.uuid4().hex[:8]
     work = EXPORTS / reel_id
-    title, scenes = generate_script(topic)
+    script_data = generate_script(topic)
+    if isinstance(script_data, dict):
+        title = script_data.get("title", f"{topic} anime reel")
+        scenes = script_data.get("scenes", [])
+    else:
+        title, scenes = script_data
 
     clips = [generate_scene_video(s, work / f"clip_{i}.mp4") for i, s in enumerate(scenes)]
     voices = [generate_voice(s.dialogue, work / f"voice_{i}.wav") for i, s in enumerate(scenes)]
