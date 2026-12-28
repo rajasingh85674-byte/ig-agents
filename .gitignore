@@ -8,3 +8,6 @@ __pycache__/
 token.json
 token.json.bak
 client_secret.json
+token.json.pre_reauth.bak
+data/exports/
+*.bak
