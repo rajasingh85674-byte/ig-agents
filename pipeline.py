@@ -151,7 +151,7 @@ def merge_scenes(clips: list[Path], voices: list[Path], final_mp4: Path) -> Path
     subprocess.run(cmd, check=True)
     return final_mp4
 
-def run_auto_reel(topic: str, privacy: str = "unlisted") -> Path:
+def run_auto_reel(topic: str, privacy: str = "unlisted", upload: bool = True) -> Path:
     reel_id = uuid.uuid4().hex[:8]
     work = EXPORTS / reel_id
     script_data = generate_script(topic)
@@ -169,5 +169,6 @@ def run_auto_reel(topic: str, privacy: str = "unlisted") -> Path:
         json.dumps({"title": title, "scenes": [s if isinstance(s, dict) else getattr(s, '__dict__', str(s)) for s in scenes]}, ensure_ascii=False, indent=2),
         encoding="utf-8"
     )
-    upload_reel(str(final_mp4), title, privacy)
+    if upload:
+        upload_reel(str(final_mp4), title, privacy)
     return final_mp4

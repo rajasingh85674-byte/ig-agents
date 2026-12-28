@@ -13,3 +13,5 @@ data/exports/
 *.bak
 assets/
 .env
+pending_uploads.txt
+flush_uploads.py
