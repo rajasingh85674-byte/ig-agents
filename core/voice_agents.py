@@ -157,6 +157,27 @@ class FiveAgentVoiceOrchestrator:
         self._emit("Script Agent", "DONE", "Script aur hook taiyar hai.", "ok")
         return self.ctx.editor_text
 
+
+    def preview_video(self, video_path: str = "output/reel_01.mp4") -> str:
+        vp = Path(video_path)
+        exists = vp.exists()
+        msg = f"Preview ready: {vp} (exists={exists})" if exists else f"Preview pending: {vp} abhi bana nahi hai."
+        self._emit("Media Agent", "PREVIEW", msg, "ok" if exists else "warn")
+        try:
+            from jnius import autoclass  # type: ignore
+            if exists:
+                PythonActivity = autoclass("org.kivy.android.PythonActivity")
+                Intent = autoclass("android.content.Intent")
+                Uri = autoclass("android.net.Uri")
+                File = autoclass("java.io.File")
+                intent = Intent(Intent.ACTION_VIEW)
+                intent.setDataAndType(Uri.fromFile(File(str(vp.resolve()))), "video/*")
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                PythonActivity.mActivity.startActivity(intent)
+        except Exception:
+            pass
+        return msg
+
     def media_agent(self, action: str) -> str:
         self._emit("Media Agent", "START", f"{action} shuru kar raha hoon.", "running")
         if hasattr(self.c, "animate"):
