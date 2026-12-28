@@ -166,7 +166,7 @@ def run_auto_reel(topic: str, privacy: str = "unlisted") -> Path:
     final_mp4 = merge_scenes(clips, voices, work / f"{reel_id}.mp4")
 
     (work / "script.json").write_text(
-        json.dumps({"title": title, "scenes": [s.__dict__ for s in scenes]}, ensure_ascii=False, indent=2),
+        json.dumps({"title": title, "scenes": [s if isinstance(s, dict) else getattr(s, '__dict__', str(s)) for s in scenes]}, ensure_ascii=False, indent=2),
         encoding="utf-8"
     )
     upload_reel(str(final_mp4), title, privacy)
