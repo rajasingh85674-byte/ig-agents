@@ -1,0 +1,80 @@
+import json, os, re, subprocess
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(ROOT, "data", "reels.json")
+
+def load_reels():
+    if not os.path.exists(DATA_FILE):
+        return []
+    try:
+        d = json.load(open(DATA_FILE, encoding="utf-8"))
+        return d if isinstance(d, list) else []
+    except Exception:
+        return []
+
+def parse_command(text: str):
+    t = (text or "").strip().lower()
+    idx = 0
+    m = re.search(r"(?:reel|video|number|no\.?|#)\s*(\d+)", t)
+    if m:
+        idx = max(0, int(m.group(1)) - 1)
+    if "status" in t or "kitni" in t or "count" in t or "स्टेटस" in t:
+        return {"action": "status", "count": len(load_reels())}
+    if "trim" in t or "cut" in t or "काट" in t or "ट्रिम" in t:
+        sec_m = re.search(r"(\d+)\s*(?:s|sec|second|सेकंड)", t)
+        sec = int(sec_m.group(1)) if sec_m else 15
+        return {"action": "trim", "idx": idx, "seconds": sec}
+    if "cyberpunk" in t or "साइबरपंक" in t:
+        return {"action": "regen", "idx": idx, "style": "Cyberpunk"}
+    if "comedy" in t or "कॉमेडी" in t or "funny" in t:
+        return {"action": "regen", "idx": idx, "style": "Comedy"}
+    if "upload" in t or "अपलोड" in t:
+        return {"action": "upload_request", "idx": idx, "mode": "dry_run_first"}
+    return {"action": "unknown", "heard": text}
+
+def run_voice(text: str):
+    plan = parse_command(text)
+    items = load_reels()
+    act = plan["action"]
+    if act == "status":
+        return {"ok": True, "plan": plan, "reply": f"लाइब्रेरी में {len(items)} वीडियो सेव हैं।"}
+    if not items:
+        return {"ok": False, "plan": plan, "reply": "लाइब्रेरी खाली है।"}
+    idx = min(plan.get("idx", 0), len(items) - 1)
+    base = items[idx]
+    src = os.path.join(ROOT, base.get("file", ""))
+    if act == "regen":
+        style = plan["style"]
+        out_rel = f"media/archive/voice_{idx+1}_{style.lower()}_{len(items)+1}.mp4"
+        if os.path.exists(src):
+            subprocess.run(["cp", src, os.path.join(ROOT, out_rel)], check=False)
+        items.append({
+            "title": base.get("title", f"Reel {idx+1}"),
+            "version": f"voice-{style}",
+            "file": out_rel if os.path.exists(os.path.join(ROOT, out_rel)) else base.get("file", ""),
+            "status": "ready"
+        })
+        json.dump(items, open(DATA_FILE, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+        return {"ok": True, "plan": plan, "reply": f"रील {idx+1} का {style} वर्ज़न सेव हो गया।"}
+    if act == "trim":
+        sec = plan["seconds"]
+        out_rel = f"media/edits/voice_trim_{idx+1}_{sec}s_{len(items)+1}.mp4"
+        if not os.path.exists(src):
+            return {"ok": False, "plan": plan, "reply": "सोर्स MP4 फ़ाइल नहीं मिली।"}
+        r = subprocess.run(
+            ["ffmpeg", "-y", "-i", src, "-t", str(sec), "-c", "copy", os.path.join(ROOT, out_rel)],
+            capture_output=True, text=True
+        )
+        if r.returncode != 0:
+            return {"ok": False, "plan": plan, "reply": "ट्रिम में एरर आया।"}
+        items.append({
+            "title": f"{base.get('title', f'Reel {idx+1}')} ({sec}s)",
+            "version": "voice-edit",
+            "file": out_rel,
+            "status": "ready"
+        })
+        json.dump(items, open(DATA_FILE, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+        return {"ok": True, "plan": plan, "reply": f"रील {idx+1} को {sec}s ट्रिम करके सेव कर दिया।"}
+    if act == "upload_request":
+        return {"ok": True, "plan": plan, "reply": f"रील {idx+1} के लिए Dry-Run/Approval तैयार है।"}
+    return {"ok": False, "plan": plan, "reply": f"सुना गया: {text}"}

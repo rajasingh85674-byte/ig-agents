@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "winner_reel": null,
+  "review_queue": [
+    {
+      "id": "reel_1",
+      "status": "approved",
+      "reviewed_at": "2026-12-25T13:26:00Z",
+      "brief": {
+        "hook": "AI Reels Test"
+      }
+    }
+  ],
+  "approved": [
+    {
+      "id": "reel_1",
+      "status": "approved",
+      "reviewed_at": "2026-12-25T13:26:00Z",
+      "brief": {
+        "hook": "AI Reels Test"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "reel_1",
+      "status": "approved",
+      "reviewed_at": "2026-12-25T13:26:00Z",
+      "brief": {
+        "hook": "AI Reels Test"
+      }
+    }
+  ]
+}
