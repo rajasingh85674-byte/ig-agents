@@ -18,3 +18,8 @@ state.json
 uploaded_hashes.json
 shots_clips_bak/
 shots_clips_fixed/
+
+.secrets/
+.env
+pipeline/queue/
+pipeline/*.log

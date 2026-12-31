@@ -1,0 +1,79 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ankit Panika YT Controller</title>
+<style>
+body{font-family:sans-serif;background:#0f1115;color:#eee;margin:0;padding:14px}
+.card{background:#171a21;padding:12px;border-radius:10px;margin-bottom:10px}
+button{width:100%;padding:11px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;margin-top:6px}
+button.green{background:#16a34a}
+button.gray{background:#374151}
+input,textarea{width:100%;box-sizing:border-box;background:#0b0d11;color:#fff;border:1px solid #2b303c;border-radius:8px;padding:9px;margin-top:6px}
+pre{white-space:pre-wrap;background:#0b0d11;padding:10px;border-radius:8px;font-size:12px}
+</style></head><body>
+<h3>YouTube Channel APK Controller</h3>
+<div class="card" id="status">Loading status...</div>
+<div class="card">
+  <b>Queue Videos</b>
+  <div id="queueList">Loading...</div>
+  <button class="gray" onclick="refreshAll()">Refresh Status & Queue</button>
+  <button class="green" onclick="runUpload()">Run Upload Queue</button>
+  <button onclick="generateVideo()">Generate Test Video</button>
+</div>
+<div class="card">
+  <b>Save Draft / Reply Note</b>
+  <input id="draftTitle" placeholder="Video Title / Topic">
+  <textarea id="draftText" rows="3" placeholder="Description or comment reply draft..."></textarea>
+  <button onclick="saveDraft()">Save Draft</button>
+</div>
+<pre id="out">Ready.</pre>
+<script>
+const BASE = "http://127.0.0.1:8766";
+async function refreshAll(){
+  try{
+    const r = await fetch(BASE + "/api/status");
+    const d = await r.json();
+    const h = Math.floor(d.backoff_seconds/3600), m = Math.floor((d.backoff_seconds%3600)/60);
+    document.getElementById("status").innerHTML =
+      "<b>Queued MP4:</b> " + d.queued_mp4 + "<br>" +
+      "<b>Backoff:</b> " + (d.backoff_seconds > 0 ? h + "h " + m + "m" : "None") + "<br>" +
+      "<b>Token:</b> " + d.token + " | <b>Client Secret:</b> " + d.client_secret + " | <b>Gemini Keys:</b> " + d.gemini_keys;
+    const qr = await fetch(BASE + "/api/queue");
+    const qd = await qr.json();
+    document.getElementById("queueList").innerHTML =
+      qd.files.length ? qd.files.map(f => "• " + f).join("<br>") : "No MP4 in queue";
+  }catch(e){
+    document.getElementById("status").textContent = "Bridge offline: " + e;
+  }
+}
+async function runUpload(){
+  document.getElementById("out").textContent = "Running upload queue...";
+  const r = await fetch(BASE + "/api/run-upload", {method:"POST"});
+  const d = await r.json();
+  document.getElementById("out").textContent = JSON.stringify(d, null, 2);
+  refreshAll();
+}
+async function generateVideo(){
+  const title = document.getElementById("draftTitle").value.trim() || "APK Clip";
+  document.getElementById("out").textContent = "Generating MP4...";
+  const r = await fetch(BASE + "/api/generate", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({title})
+  });
+  const d = await r.json();
+  document.getElementById("out").textContent = JSON.stringify(d, null, 2);
+  refreshAll();
+}
+async function saveDraft(){
+  const title = document.getElementById("draftTitle").value.trim();
+  const text = document.getElementById("draftText").value.trim();
+  const r = await fetch(BASE + "/api/draft", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({title, text})
+  });
+  const d = await r.json();
+  document.getElementById("out").textContent = JSON.stringify(d, null, 2);
+}
+refreshAll();
+</script></body></html>

@@ -1,0 +1,18 @@
+{
+  "coding_script": [
+    {
+      "role": "user",
+      "text": "Ek video generate karo"
+    }
+  ],
+  "video_editing": [],
+  "graphics": [
+    {
+      "role": "user",
+      "text": "Vcfr"
+    }
+  ],
+  "camera": [],
+  "posting": [],
+  "ivr_router": []
+}
