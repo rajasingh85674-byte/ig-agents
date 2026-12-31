@@ -21,7 +21,9 @@
             android:layout_weight="1"
             android:text="▶ Ankit Studio"
             android:textColor="#0F0F0F"
-            android:textSize="20sp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
