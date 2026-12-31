@@ -54,7 +54,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean loadLatestVideo(boolean announce) {
         File f = new File("/storage/emulated/0/Download/agent_final_real_edit.mp4");
         if (f.exists() && f.length() > 100_000) {
-            videoView.setVideoURI(Uri.fromFile(f));
+            if (videoView != null && f != null && f.exists()) {
+    try {
+        videoView.setVideoURI(android.net.Uri.fromFile(f));
+    } catch (Exception ignored) {}
+}
             videoView.start();
             String msg = "वीडियो तैयार है: agent_final_real_edit.mp4";
             statusText.setText(msg);
