@@ -1,0 +1,5 @@
+# Local/GitHub env template (fill real values in GitHub Secrets or local ignored env)
+IG_USER_ID=
+IG_ACCESS_TOKEN=
+YT_ACCESS_TOKEN=
+DEFAULT_VIDEO_URL=https://

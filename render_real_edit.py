@@ -42,9 +42,9 @@ for i, s in enumerate(shots):
         cmd = [
             ffmpeg, "-y", "-i", real_clip,
             "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,fps=30,format=yuv420p",
-            "-af", "aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=11",
+            "-an",
             "-c:v", "libx264", "-preset", "fast", "-crf", "21",
-            "-c:a", "aac", "-b:a", "160k", out_clip
+             out_clip
         ]
     else:
         bg, accent = palettes[i % len(palettes)]
@@ -53,11 +53,11 @@ for i, s in enumerate(shots):
             f"color=c={bg}:s=1280x720:d={dur}:r=30,"
             f"drawbox=x=80:y=90:w=1120:h=500:color={accent}@0.22:t=fill,"
             f"drawbox=x=80:y=560:w=1120:h=85:color=0x000000@0.75:t=fill,"
-            f"drawtext=text='SHOT {idx}  |  {speaker.upper()}  |  LIP-SYNC':fontcolor=white:fontsize=38:x=110:y=125,"
-            f"drawtext=text='BEAT: {beat}':fontcolor=0xffe66d:fontsize=32:x=110:y=205,"
-            f"drawtext=text='ROUTE: {route_txt}':fontcolor=white:fontsize=28:x=110:y=265,"
-            f"drawtext=text='[BEEP-ROAST SFX AT 1.6s]':fontcolor=0xff595e:fontsize=34:x=110:y=350,"
-            f"drawtext=text='{speaker.upper()}':fontcolor=0xffca3a:fontsize=42:x=110:y=580,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='SHOT {idx}  |  {speaker.upper()}  |  LIP-SYNC':fontcolor=white:fontsize=38:x=110:y=125,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='BEAT: {beat}':fontcolor=0xffe66d:fontsize=32:x=110:y=205,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='ROUTE: {route_txt}':fontcolor=white:fontsize=28:x=110:y=265,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='[BEEP-ROAST SFX AT 1.6s]':fontcolor=0xff595e:fontsize=34:x=110:y=350,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='{speaker.upper()}':fontcolor=0xffca3a:fontsize=42:x=110:y=580,"
             f"zoompan=z='1+0.08*on/({dur}*30)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={dur*30}:s=1280x720:fps=30,"
             f"format=yuv420p"
         )
@@ -65,7 +65,7 @@ for i, s in enumerate(shots):
         af = (
             f"aevalsrc=0:d={dur}[sil];"
             f"sine=frequency=1050:duration=0.35[beep];"
-            f"[sil][beep]amix=inputs=2:duration=first:weights=1 0.35,"
+            f"anullsrc=r=48000:cl=stereo:d={dur},aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,atrim=0:{dur},asetpts=PTS-STARTPTS[a]",
             f"adelay={int(dur*400)}|{int(dur*400)},aresample=48000,volume=0.4"
         )
         cmd = [
@@ -74,20 +74,21 @@ for i, s in enumerate(shots):
             "-filter_complex",
             f"[0:v]drawbox=x=80:y=90:w=1120:h=500:color={accent}@0.25:t=fill,"
             f"drawbox=x=80:y=560:w=1120:h=85:color=0x000000@0.78:t=fill,"
-            f"drawtext=text='SHOT {idx}  |  {speaker.upper()}  |  LIP-SYNC':fontcolor=white:fontsize=38:x=110:y=125,"
-            f"drawtext=text='BEAT\\: {beat}':fontcolor=0xffe66d:fontsize=30:x=110:y=205,"
-            f"drawtext=text='ROUTE\\: {route_txt}':fontcolor=white:fontsize=26:x=110:y=260,"
-            f"drawtext=text='[ROAST BEEP SFX]':fontcolor=0xff595e:fontsize=34:x=110:y=355,"
-            f"drawtext=text='{speaker.upper()}':fontcolor=0xffca3a:fontsize=40:x=110:y=580,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='SHOT {idx}  |  {speaker.upper()}  |  LIP-SYNC':fontcolor=white:fontsize=38:x=110:y=125,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='BEAT\\: {beat}':fontcolor=0xffe66d:fontsize=30:x=110:y=205,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='ROUTE\\: {route_txt}':fontcolor=white:fontsize=26:x=110:y=260,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='[ROAST BEEP SFX]':fontcolor=0xff595e:fontsize=34:x=110:y=355,"
+            f"drawtext=fontfile='/system/fonts/DroidSans-Bold.ttf':text='{speaker.upper()}':fontcolor=0xffca3a:fontsize=40:x=110:y=580,"
             f"format=yuv420p[v];"
-            f"sine=frequency=1050:duration=0.30[b1];"
-            f"[b1]adelay=1200|1200,apad=pad_dur={dur},atrim=0:{dur},aresample=48000,volume=0.25[a]",
-            "-map", "[v]", "-map", "[a]",
+            "-map", "[v]", "-an",
             "-c:v", "libx264", "-preset", "fast", "-crf", "21",
-            "-c:a", "aac", "-b:a", "160k", out_clip
+             out_clip
         ]
 
-    rc = subprocess.call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    pr = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    rc = pr.returncode
+    if rc != 0:
+        open('/data/data/com.termux/files/usr/tmp/ffmpeg_err.txt', "a").write(f"=== shot_{idx} rc={rc} ===\n" + (pr.stderr or "")[-1200:] + "\n")
     print(f"[real_cut] shot_{idx} ({speaker}) src={'REPLICATE' if os.path.exists(real_clip) else 'CARD'} rc={rc}", flush=True)
     if rc == 0:
         rendered.append(out_clip)
@@ -104,7 +105,7 @@ with open(concat_txt, "w", encoding="utf-8") as f:
 rc_final = subprocess.call([
     ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", concat_txt,
     "-c:v", "libx264", "-preset", "fast", "-crf", "20",
-    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT_MP4
-], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+     "-movflags", "+faststart", OUT_MP4
+], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
 print(f"[FINAL_REAL_EDIT] {OUT_MP4} rc={rc_final} exists={os.path.exists(OUT_MP4)}", flush=True)

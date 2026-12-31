@@ -1,0 +1,64 @@
+{
+  "ceo": "gemini_commander",
+  "authority": "ONLY_CEO_COMMANDS",
+  "run_id": "ceo_run_1798697549",
+  "provider_lock": {
+    "allow": [
+      "replicate"
+    ],
+    "skip": [
+      "fal.ai",
+      "luma"
+    ]
+  },
+  "upload_policy": "FROZEN_PROTECT_QUOTA",
+  "require_real_clips": true,
+  "real_clips_found": 5,
+  "ceo_signed": true,
+  "assignments": {
+    "gemini_writer": "lock_5_shot_dialogue",
+    "replicate": "generate_missing_shot_clips",
+    "groq_worker": "sfx_and_metadata_sync",
+    "openrouter_free": "fallback_reasoning_only",
+    "gemini_critic": "block_CARD_and_duplicate_sha256",
+    "local_renderer": "apply_momentum_and_unique_cut",
+    "upload_gate": "hold_unless_force_quota"
+  },
+  "momentum_plan": [
+    {
+      "shot": 1,
+      "speaker": "raju",
+      "camera": "pan_right",
+      "momentum": "fast_entry",
+      "line": "चाय ठंडी हो रही है, प्लान बताओ!"
+    },
+    {
+      "shot": 2,
+      "speaker": "shamu",
+      "camera": "zoom_in",
+      "momentum": "head_nod",
+      "line": "आज का मोमेंटम फुल स्पीड है।"
+    },
+    {
+      "shot": 3,
+      "speaker": "wife_1",
+      "camera": "tilt_up",
+      "momentum": "eye_roll",
+      "line": "बकवास बंद करो, काम दिखाओ।"
+    },
+    {
+      "shot": 4,
+      "speaker": "kid_1",
+      "camera": "shake_light",
+      "momentum": "jump_cut",
+      "line": "अरे! कप हिल गया!"
+    },
+    {
+      "shot": 5,
+      "speaker": "mother_2",
+      "camera": "hold_wide",
+      "momentum": "reaction_freeze",
+      "line": "अब सही कट बनाओ।"
+    }
+  ]
+}

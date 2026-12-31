@@ -1,0 +1,7 @@
+[
+  {"id": "reel1", "hook": "Your first line here", "caption": "Your caption",
+   "transcript": "What you said in the Reel",
+   "reach": 1000, "likes": 80, "comments": 6, "saves": 20, "shares": 9},
+  {"id": "reel2", "hook": "Another first line", "caption": "Another caption",
+   "transcript": "", "reach": 2500, "likes": 110, "comments": 4, "saves": 12, "shares": 5}
+]

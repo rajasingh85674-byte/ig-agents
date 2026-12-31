@@ -1,0 +1,38 @@
+{
+  "source": "offline_fallback",
+  "topic": "daily comedy reels",
+  "hook": "ऑफिस/घर का सबसे बड़ा झूठ!",
+  "scenes": [
+    {
+      "shot": 1,
+      "duration_sec": 9,
+      "character": "बंटी",
+      "dialogue": "बंटी: बॉस, प्लान A फेल हो गया — अब क्या करें?"
+    },
+    {
+      "shot": 2,
+      "duration_sec": 9,
+      "character": "मास्टरजी",
+      "dialogue": "मास्टरजी: रील्स में व्यूज़ चाहिए तो पहले 3 सेकंड में झूठ बोलो!"
+    },
+    {
+      "shot": 3,
+      "duration_sec": 9,
+      "character": "पिंटू",
+      "dialogue": "पिंटू: मैंने कहा था स्क्रिप्ट लिख लो, अब खुद देखो क्या बना है।"
+    },
+    {
+      "shot": 4,
+      "duration_sec": 9,
+      "character": "रॉकेट",
+      "dialogue": "रॉकेट: ट्विस्ट यह है कि क्लाइंट को यही पसंद आ गया।"
+    },
+    {
+      "shot": 5,
+      "duration_sec": 9,
+      "character": "दादी बॉस",
+      "dialogue": "दादी बॉस: कल कोटा खुलेगा, तब तक बस वॉइस से मज़े लो।"
+    }
+  ],
+  "fallback_reason": "gemini-2.0-flash: 'ascii' codec can't encode characters in position 66-69: ordinal not in range(128)"
+}

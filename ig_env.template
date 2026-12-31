@@ -1,0 +1,17 @@
+# Copy to ~/.ig_env, fill in the empty values. Never commit the filled file.
+export LLM_API_KEY=""              # Groq
+export LLM_BASE_URL="https://api.groq.com/openai/v1"
+export MODEL_PRIMARY="openai/gpt-oss-120b"
+export MODEL_FAST="openai/gpt-oss-20b"
+export LLM_FALLBACK_API_KEY=""     # Gemini
+export LLM_FALLBACK_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai"
+export MODEL_FALLBACK="gemini-3.7-flash"
+export OMNIROUTE_BASE_URL=""       # optional
+export OMNIROUTE_API_KEY=""        # optional
+export IG_ACCESS_TOKEN=""          # optional
+export IG_USER_ID=""               # optional
+export IG_API_HOST="graph.instagram.com"
+export VOICE_TTS="termux"
+export VOICE_LANG="hinglish"
+export VOICE_TTS_URL=""            # only for VOICE_TTS=api
+export VOICE_TTS_KEY=""

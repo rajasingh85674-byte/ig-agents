@@ -1,0 +1,47 @@
+{
+  "script_llm": {
+    "mode": "openrouter_free",
+    "enabled": true
+  },
+  "visual_gen": {
+    "mode": "manual_drop_in",
+    "dir": "shots_clips",
+    "disabled_providers": [
+      "replicate",
+      "fal.ai",
+      "luma"
+    ],
+    "providers": {
+      "google_flow_veo": {
+        "mode": "manual_drop_in",
+        "dir": "shots_clips"
+      },
+      "kling_runway_firefly": {
+        "mode": "manual_drop_in",
+        "dir": "shots_clips"
+      },
+      "arch_3d_drop": {
+        "mode": "manual_drop_in",
+        "dir": "shots_clips"
+      }
+    }
+  },
+  "voice_tts": {
+    "mode": "groq_worker_or_local",
+    "dir": "assets_audio/voice",
+    "enabled": true
+  },
+  "audio_sfx": {
+    "mode": "local_ffmpeg",
+    "dir": "assets_audio/sfx",
+    "enabled": true
+  },
+  "renderer": {
+    "mode": "ffmpeg_1080x1920",
+    "entry": "render_real_edit.py"
+  },
+  "upload": {
+    "youtube_requires_force_quota": true,
+    "instagram_mode": "manual_or_draft"
+  }
+}

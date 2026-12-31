@@ -1,0 +1,42 @@
+name: apk
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore missing files from backup zip (never overwrites)
+        run: |
+          if [ -f ig_agents_backup.zip ]; then
+            unzip -n -q ig_agents_backup.zip -x '.github/*'
+          fi
+      - name: Check layout
+        run: |
+          ok=1
+          for f in main.py buildozer.spec config_loader.py config/models.json \
+                   core/store.py core/llm_client.py core/review_cli.py core/voice_status.py \
+                   agents/analytics_agent.py agents/planner_agent.py agents/publisher_agent.py \
+                   agents/animator_agent.py agents/instagram_publisher.py; do
+            [ -f "$f" ] || { echo "::error::missing $f"; ok=0; }
+          done
+          [ $ok = 1 ]
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -t .
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip autoconf automake libtool libtool-bin pkg-config zlib1g-dev libncurses5-dev cmake libffi-dev libssl-dev
+          pip install buildozer==1.5.0 cython==0.29.36 setuptools
+      - run: buildozer android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: igagents-debug-apk
+          path: bin/*.apk
