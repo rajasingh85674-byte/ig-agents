@@ -32,7 +32,7 @@ public class MainActivity extends AppCompatActivity {
                 if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                     tts.setLanguage(Locale.ENGLISH);
                 }
-                ttsReady = true;
+                ttsReady = (status == android.speech.tts.TextToSpeech.SUCCESS);
                 speak("अंकित स्टूडियो तैयार है। वीडियो देखने या कल के अपलोड के लिए बोलिए।");
             }
         });
@@ -49,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "बोलिए: वीडियो चलाओ, स्टेटस, या कल अपलोड");
-        startActivityForResult(intent, REQ_SPEECH);
+        try { startActivityForResult(intent, REQ_SPEECH); } catch (Exception e) { android.widget.Toast.makeText(this, "Voice unavailable", android.widget.Toast.LENGTH_SHORT).show(); }
     }
     private boolean loadLatestVideo(boolean announce) {
         File f = new File("/storage/emulated/0/Download/agent_final_real_edit.mp4");
