@@ -4,6 +4,10 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.view.View;
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -75,6 +79,9 @@ videoView.setVideoURI(android.net.Uri.fromFile(f));
         return false;
     }
     private void handleCommand(String spoken) {
+        String cmd = (spoken == null) ? "" : spoken.trim();
+        applyFruitSession(cmd);
+        try { refreshLibraryAndPlayer(); } catch (Exception ignored) {}
         String lower = spoken.toLowerCase(Locale.ROOT);
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         if (lower.contains("अपलोड") || lower.contains("upload")) {
@@ -175,6 +182,52 @@ videoView.setVideoURI(android.net.Uri.fromFile(f));
                     vv.start();
                 }
             } catch (Exception ignored) {}
+        }
+    }
+
+
+    private String activeSessionId = "apple";
+    private float activePitch = 1.05f;
+    private String activeQueueDir = "/sdcard/AnkitStudio/queue/apple";
+
+    private void applyFruitSession(String idOrKeyword) {
+        String key = (idOrKeyword == null) ? "apple" : idOrKeyword.toLowerCase();
+        if (key.contains("pomegranate") || key.contains("anar") || key.contains("अनार")) {
+            activeSessionId = "pomegranate";
+        } else if (key.contains("banana") || key.contains("kela") || key.contains("केला")) {
+            activeSessionId = "banana";
+        } else {
+            activeSessionId = "apple";
+        }
+        try {
+            InputStream is = getAssets().open("gemini_sessions.json");
+            byte[] buf = new byte[is.available()];
+            int n = is.read(buf);
+            is.close();
+            String jsonStr = new String(buf, 0, Math.max(0, n), StandardCharsets.UTF_8);
+            JSONArray arr = new JSONArray(jsonStr);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.getJSONObject(i);
+                if (activeSessionId.equals(obj.optString("id"))) {
+                    activePitch = (float) obj.optDouble("pitch", 1.0);
+                    activeQueueDir = obj.optString("queue_dir", "/sdcard/AnkitStudio/queue/" + activeSessionId);
+                    break;
+                }
+            }
+        } catch (Exception ignored) {
+            if ("pomegranate".equals(activeSessionId)) {
+                activePitch = 0.95f;
+                activeQueueDir = "/sdcard/AnkitStudio/queue/pomegranate";
+            } else if ("banana".equals(activeSessionId)) {
+                activePitch = 1.15f;
+                activeQueueDir = "/sdcard/AnkitStudio/queue/banana";
+            } else {
+                activePitch = 1.05f;
+                activeQueueDir = "/sdcard/AnkitStudio/queue/apple";
+            }
+        }
+        if (tts != null) {
+            try { tts.setPitch(activePitch); } catch (Exception ignored) {}
         }
     }
 
