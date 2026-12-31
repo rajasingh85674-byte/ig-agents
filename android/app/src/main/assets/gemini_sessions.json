@@ -1,0 +1,29 @@
+[
+  {
+    "id": "apple",
+    "fruit": "Apple",
+    "theme": "red",
+    "model": "gemini-2.5-flash",
+    "role": "Comedy Hook & Video Connector",
+    "queue_dir": "/sdcard/AnkitStudio/queue/apple",
+    "pitch": 1.05
+  },
+  {
+    "id": "pomegranate",
+    "fruit": "Pomegranate",
+    "theme": "crimson",
+    "model": "gemini-2.5-pro",
+    "role": "Story & Dialogue Writer",
+    "queue_dir": "/sdcard/AnkitStudio/queue/pomegranate",
+    "pitch": 0.95
+  },
+  {
+    "id": "banana",
+    "fruit": "Banana",
+    "theme": "yellow",
+    "model": "gemini-2.5-flash",
+    "role": "Shorts Cut & Caption Agent",
+    "queue_dir": "/sdcard/AnkitStudio/queue/banana",
+    "pitch": 1.15
+  }
+]
