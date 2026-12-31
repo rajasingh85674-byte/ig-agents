@@ -1,0 +1,32 @@
+[
+  {
+    "id": "gemini_commander",
+    "label": "Gemini Commander (Final)",
+    "task": "Commanding all Gemini slots & video build"
+  },
+  {
+    "id": "gemini_writer",
+    "label": "Gemini Writer",
+    "task": "Writing comedy script & hooks"
+  },
+  {
+    "id": "gemini_critic",
+    "label": "Gemini Critic",
+    "task": "Reviewing timing & retention"
+  },
+  {
+    "id": "groq_fast",
+    "label": "Groq Worker",
+    "task": "Drafting titles & tags"
+  },
+  {
+    "id": "openrouter_free",
+    "label": "OpenRouter Free",
+    "task": "Backup reasoning"
+  },
+  {
+    "id": "local_llm",
+    "label": "Local LLM",
+    "task": "Offline replies"
+  }
+]
