@@ -2,6 +2,8 @@ package com.ankit.studio;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.view.View;
+import java.util.List;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
@@ -23,7 +25,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
-        statusText = findViewById(R.id.statusText);
+        refreshLibraryAndPlayer();
+statusText = findViewById(R.id.statusText);
         videoView = findViewById(R.id.videoView);
         Button micBtn = findViewById(R.id.micButton);
         tts = new TextToSpeech(this, status -> {
@@ -114,4 +117,65 @@ videoView.setVideoURI(android.net.Uri.fromFile(f));
         }
         super.onDestroy();
     }
+
+    private void refreshLibraryAndPlayer() {
+        View emptyView = findViewById(R.id.emptyVideoText);
+        TextView listView = findViewById(R.id.videoListText);
+        TextView quotaView = findViewById(R.id.quotaBadgeText);
+        TextView settingsView = findViewById(R.id.settingsSummaryText);
+
+        if (quotaView != null) {
+            quotaView.setText("YouTube Quota: Safe Queue (Resumes Jan 1, 2027)");
+        }
+        if (settingsView != null) {
+            settingsView.setText("Schedule: 2 reels/day (GitHub Actions)\nMode: queued_quota_safe\nYouTube API: Connected via workflow secrets");
+        }
+
+        List<File> found = new ArrayList<>();
+        String[] dirs = {
+            "/sdcard/AnkitStudio/queue",
+            "/sdcard/Download",
+            "/storage/emulated/0/Download"
+        };
+        for (String d : dirs) {
+            File dir = new File(d);
+            if (dir.exists() && dir.isDirectory()) {
+                File[] files = dir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && f.getName().toLowerCase().endsWith(".mp4") && !found.contains(f)) {
+                            found.add(f);
+                        }
+                    }
+                }
+            }
+        }
+
+        if (listView != null) {
+            if (found.isEmpty()) {
+                listView.setText("No local .mp4 videos found yet.\nQueued reels from daily-ceo.yml will appear here.");
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (File f : found) {
+                    sb.append("• ").append(f.getName()).append(" (").append(f.length() / 1024).append(" KB)\n");
+                }
+                listView.setText(sb.toString().trim());
+            }
+        }
+
+        if (emptyView != null) {
+            emptyView.setVisibility(found.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+
+        if (!found.isEmpty()) {
+            try {
+                android.widget.VideoView vv = findViewById(R.id.videoView);
+                if (vv != null) {
+                    vv.setVideoURI(android.net.Uri.fromFile(found.get(0)));
+                    vv.start();
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
 }
