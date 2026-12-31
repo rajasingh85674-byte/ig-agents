@@ -3,7 +3,7 @@
     "status": "commanded",
     "task": "Writing comedy script & hooks",
     "last_note": "Waiting for first swarm run",
-    "updated_at": 1798686360,
+    "updated_at": 1798712033,
     "label": "Gemini Writer",
     "role": "worker"
   },
@@ -11,7 +11,7 @@
     "status": "commanded",
     "task": "Reviewing timing & retention",
     "last_note": "Waiting for first swarm run",
-    "updated_at": 1798686360,
+    "updated_at": 1798712033,
     "label": "Gemini Critic",
     "role": "worker"
   },
@@ -19,7 +19,7 @@
     "status": "commanded",
     "task": "Drafting titles & tags",
     "last_note": "Waiting for first swarm run",
-    "updated_at": 1798686360,
+    "updated_at": 1798712033,
     "label": "Groq Worker",
     "role": "worker"
   },
@@ -27,7 +27,7 @@
     "status": "commanded",
     "task": "Backup reasoning",
     "last_note": "Waiting for first swarm run",
-    "updated_at": 1798686360,
+    "updated_at": 1798712033,
     "label": "OpenRouter Free",
     "role": "worker"
   },
@@ -47,7 +47,7 @@
     "status": "commanded",
     "task": "Offline replies",
     "last_note": "Waiting for first swarm run",
-    "updated_at": 1798686360,
+    "updated_at": 1798712033,
     "label": "Local LLM",
     "role": "worker"
   },
@@ -56,6 +56,6 @@
     "role": "commander",
     "status": "commanded",
     "task": "Commanding all Gemini slots & video build",
-    "updated_at": 1798686360
+    "updated_at": 1798712033
   }
 }
