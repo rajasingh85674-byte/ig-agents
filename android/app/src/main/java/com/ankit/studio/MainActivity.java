@@ -98,14 +98,14 @@ public class MainActivity extends AppCompatActivity {
         if (requestCode == REQ_SPEECH && resultCode == RESULT_OK && data != null) {
             ArrayList<String> matches = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
             String spoken = (matches != null && !matches.isEmpty()) ? matches.get(0) : "";
-            handleCommand(spoken);
+            try { handleCommand(spoken); } catch (Exception ignored) {}
         }
     }
     @Override
     protected void onDestroy() {
         if (tts != null) {
             tts.stop();
-            tts.shutdown();
+            try { tts.shutdown(); } catch (Exception ignored) {}
         }
         super.onDestroy();
     }
