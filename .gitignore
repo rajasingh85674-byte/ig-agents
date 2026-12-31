@@ -12,3 +12,9 @@ shots_clips/
 build_manifest.json
 __pycache__/
 *.pyc
+*.log
+swarm_bus.jsonl
+state.json
+uploaded_hashes.json
+shots_clips_bak/
+shots_clips_fixed/
