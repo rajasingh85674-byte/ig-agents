@@ -56,7 +56,8 @@ public class MainActivity extends AppCompatActivity {
         if (f.exists() && f.length() > 100_000) {
             if (videoView != null && f != null && f.exists()) {
     try {
-        videoView.setVideoURI(android.net.Uri.fromFile(f));
+        videoView.setOnErrorListener((mp, what, extra) -> { android.widget.Toast.makeText(this, "No local MP4 found yet", android.widget.Toast.LENGTH_SHORT).show(); return true; });
+videoView.setVideoURI(android.net.Uri.fromFile(f));
     } catch (Exception ignored) {}
 }
             videoView.start();
