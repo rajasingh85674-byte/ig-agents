@@ -1,0 +1,14 @@
+.env.swarm.enc
+client_secret.json*
+token.json
+keys_config.json
+*.bak
+*.save
+*.save.*
+crash_last.txt
+out/
+bundle/
+shots_clips/
+build_manifest.json
+__pycache__/
+*.pyc

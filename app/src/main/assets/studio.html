@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ankit Studio Beta</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#0e1117;color:#f3f4f6;margin:0;padding:18px}
+    .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-bottom:14px}
+    button{background:#238636;color:#fff;border:0;border-radius:8px;padding:12px 16px;font-size:16px;margin-right:8px;cursor:pointer}
+    button.sec{background:#1f6feb}
+    .tag{display:inline-block;background:#21262d;padding:4px 10px;border-radius:999px;font-size:12px;margin:2px}
+    pre{background:#0b0e14;padding:12px;border-radius:8px;overflow:auto;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Ankit Studio — Beta Build</h2>
+    <div>
+      <span class="tag">Cast: 5</span>
+      <span class="tag">Slots: 13</span>
+      <span class="tag">Guards: fal.ai/luma OFF</span>
+      <span class="tag">Upload Lock: SHA-256</span>
+    </div>
+    <p id="status">स्टूडियो तैयार है। ओपन होते ही बात करने और सुनने के लिए तैयार।</p>
+    <button id="btnSpeak">बोलकर बताओ (TTS)</button>
+    <button class="sec" id="btnListen">सुनो / कमांड दो (Mic)</button>
+    <button class="sec" id="btnBuild">नया Beta बिल्ड चलाओ</button>
+  </div>
+  <div class="card">
+    <h3>Live Log</h3>
+    <pre id="log">Ready.</pre>
+  </div>
+  <script>
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const log = (m) => { logEl.textContent += "\n" + m; };
+
+    function speak(text) {
+      statusEl.textContent = text;
+      log("[TTS] " + text);
+      if ("speechSynthesis" in window) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "hi-IN";
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function triggerBuild(reason) {
+      log("[BUILD_CMD] Beta build triggered (" + reason + ") -> local build_new_release.py only; NO auto --upload");
+      if (window.AndroidBridge && typeof window.AndroidBridge.runBetaBuild === "function") {
+        window.AndroidBridge.runBetaBuild(reason);
+      }
+    }
+
+    function startListen() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        speak("इस WebView में माइक API नहीं मिला, बटन से नया Beta बिल्ड चलाओ।");
+        return;
+      }
+      const rec = new SR();
+      rec.lang = "hi-IN";
+      rec.interimResults = false;
+      rec.onresult = (e) => {
+        const cmd = e.results[0][0].transcript || "";
+        log("[MIC] " + cmd);
+        if (/वीडियो|बिल्ड|video|build|बेटा|beta/i.test(cmd)) {
+          speak("ठीक है, बेटा के अंदर नया ऐप बिल्ड शुरू कर रहा हूँ।");
+          triggerBuild(cmd);
+        } else {
+          speak("कमांड मिली: " + cmd + "। नया बिल्ड चलाने के लिए 'वीडियो बनाओ' बोलो।");
+        }
+      };
+      rec.onerror = (e) => log("[MIC_ERR] " + e.error);
+      rec.start();
+      speak("मैं सुन रहा हूँ...");
+    }
+
+    document.getElementById("btnSpeak").onclick = () => speak("नमस्ते! बेटा स्टूडियो तैयार है।");
+    document.getElementById("btnListen").onclick = startListen;
+    document.getElementById("btnBuild").onclick = () => triggerBuild("button");
+
+    // Auto-greet on open (best-effort; Android WebView may require first tap for audio)
+    window.addEventListener("DOMContentLoaded", () => {
+      speak("नमस्ते! बेटा ऐप खुल गया है। वीडियो बनाना है तो बोलो।");
+    });
+  </script>
+</body>
+</html>

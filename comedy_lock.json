@@ -1,0 +1,16 @@
+{
+  "format_lock": "original_buddy_slapstick_outing",
+  "disallow_other_formats": true,
+  "cast_size_target": 5,
+  "lead_comedian": "raju",
+  "tone": "playful_roast_and_slapstick_no_slurs",
+  "bleep_style": "cartoon_beep_sfx",
+  "scene_beats": [
+    "pack_and_leave_homes",
+    "meet_friends_on_road",
+    "group_banter_and_roast",
+    "vehicle_or_horse_detour",
+    "arrival_punchline"
+  ],
+  "visual_reference_mode": "original_characters_same_comedy_grammar"
+}
