@@ -47,3 +47,4 @@ audit_dump.txt
 *.jks
 *.keystore
 local.properties
+drafts/
