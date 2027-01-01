@@ -1,0 +1,9 @@
+{
+  "manual_only": true,
+  "auto_publish_allowed": false,
+  "allow_agent_publish": false,
+  "allow_agent_oauth": false,
+  "telegram_require_allowlist": true,
+  "youtube_default_privacy": "private",
+  "instagram_prefer_share_sheet": true
+}

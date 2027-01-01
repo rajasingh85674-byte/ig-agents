@@ -1,0 +1,37 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IG AGENTS — SINGLE AI BRAIN</title>
+<style>body{font-family:system-ui;background:#0b1020;color:#eef2ff;margin:0;padding:16px}.card{background:#141c33;border:1px solid #28355c;border-radius:12px;padding:14px;margin-bottom:12px}button{padding:10px 14px;border-radius:8px;border:0;background:#3b82f6;color:#fff;font-weight:600;margin-right:8px;cursor:pointer}pre{background:#090d1a;padding:10px;border-radius:8px;overflow:auto}</style></head>
+<body>
+<div class="card"><h2>IG AGENTS — SINGLE AI BRAIN</h2><div>VOICE-FIRST VIDEO PRODUCTION DASHBOARD • MANUAL_ONLY=TRUE • AUTO_PUBLISH=FALSE • AGENT_PUBLISH=FALSE</div></div>
+<div class="card">
+  <button onclick="startVoice()">🎤 बोलें (hi-IN)</button>
+  <button id="hfBtn" onclick="toggleHF()">Hands-free: OFF</button>
+  <button onclick="sendCmd('Status बताओ')">Status बताओ</button>
+  <button onclick="sendCmd('Setup Check करो')">Setup Check करो</button>
+  <button onclick="sendCmd('Compile करो')">Compile करो</button>
+  <button onclick="sendCmd('History बताओ')">History बताओ</button>
+  <button onclick="sendCmd('COMEDY_0002 तैयार करो')">COMEDY_0002 तैयार करो</button>
+  <button onclick="sendCmd('Approved Queue चलाओ')">Approved Queue चलाओ</button>
+</div>
+<div class="card"><b>COMEDY_0001:</b> YouTube Private Upload (vg3wMSXNeRA) • <b>COMEDY_0002:</b> Workspace Ready • <b>Bridge:</b> 8766 • <b>Dashboard:</b> 8767</div>
+<div class="card"><h3>Live Command Feed</h3><pre id="feed">तैयार...</pre></div>
+<script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec, hf = false;
+function speak(txt){ if('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance(txt); u.lang='hi-IN'; speechSynthesis.speak(u);} }
+async function sendCmd(cmd){
+  const r = await fetch('/api/intent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({command:cmd})});
+  const j = await r.json();
+  const feed = document.getElementById('feed');
+  feed.textContent = `[YOU] ${cmd}\n` + JSON.stringify(j,null,2) + '\n\n' + feed.textContent;
+  speak(j.spoken || '');
+}
+function startVoice(){
+  if(!SR) return alert('SpeechRecognition उपलब्ध नहीं है');
+  rec = new SR(); rec.lang = 'hi-IN';
+  rec.onresult = e => { const txt = e.results[0][0].transcript; sendCmd(txt); };
+  rec.onend = () => { if(hf) startVoice(); };
+  rec.start();
+}
+function toggleHF(){ hf = !hf; document.getElementById('hfBtn').textContent = 'Hands-free: ' + (hf?'ON':'OFF'); if(hf) startVoice(); }
+</script></body></html>

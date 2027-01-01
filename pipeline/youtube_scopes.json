@@ -1,0 +1,11 @@
+{
+  "scopes": [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl"
+  ],
+  "approval_mode": {
+    "uploads": "queued_quota_safe",
+    "comments": "draft_approval",
+    "live_chat": "cooldown_guarded"
+  }
+}

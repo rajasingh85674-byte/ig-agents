@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """Turn the winning Reel into a new animated remake brief for human review."""
 import json
 import re
@@ -91,3 +92,21 @@ if __name__ == "__main__":
     from core.voice_status import status
     with status("planner"):
         print(json.dumps(run(), ensure_ascii=False, indent=2))
+=======
+def run(job: dict) -> dict:
+    inp = job.get("input", {})
+    topic = inp.get("topic", "Indian Village Comedy")
+    duration = int(inp.get("duration", 30))
+    scenes = int(inp.get("scenes", 4))
+    language = inp.get("language", "Hindi")
+    job["output"]["plan"] = {
+        "topic": topic,
+        "duration": duration,
+        "scenes": scenes,
+        "language": language,
+        "hook": f"{topic} - Hook",
+    }
+    job["status"] = "PLANNED"
+    job["next_agent"] = "video_generator"
+    return job
+>>>>>>> fc64f78021049b8acc19c9545cacfceccaa1ef7e

@@ -1,0 +1,14 @@
+{
+  "system_name": "ig-agents-check",
+  "mode": "MANUAL_ONLY",
+  "auto_publish_allowed": false,
+  "requires_manual_approval": true,
+  "youtube_upload_enabled": false,
+  "allow_agent_publish": false,
+  "allow_agent_oauth": false,
+  "allow_job_creation": true,
+  "allow_video_rendering": true,
+  "require_gatekeeper": true,
+  "require_quality_check": true,
+  "default_job_state": "CREATED"
+}
