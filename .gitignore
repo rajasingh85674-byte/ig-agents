@@ -25,3 +25,6 @@ pipeline/queue/
 pipeline/*.log
 _archive_non_apk/
 _keep_yt/
+agents/last_package.json
+agents/series_9parts_plan.json
+agents/video_library.jsonl
