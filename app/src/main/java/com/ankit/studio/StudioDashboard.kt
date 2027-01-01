@@ -60,10 +60,7 @@ fun StudioDashboard(
         while (true) {
             val ok = withContext(Dispatchers.IO) { client.pingStatus() }
             bridgeStatus = if (ok) "CONNECTED" else "DISCONNECTED"
-            agents = agents.map { currentAgent: StudioAgent ->
-    if (currentAgent.id == agent.id) {
-        currentAgent.copy(lastReply = reply)
-    } else {
+            agents = agents.map { currentAgent: StudioAgent -> currentAgent.copy(online = ok) } else {
         currentAgent
     }
 }
@@ -171,8 +168,12 @@ fun StudioDashboard(
                                             drafts = drafts.toMutableMap().apply { put(agent.id, "") }
                                             scope.launch {
                                                 val reply = withContext(Dispatchers.IO) { client.askAgent(agent.id, msg) }
-                                                agents = agents.map { item ->
-    if (item.id == agent.id) item.copy(lastReply = reply) else item
+                                                agents = agents.map { currentAgent: StudioAgent ->
+    if (currentAgent.id == agent.id) {
+        currentAgent.copy(lastReply = reply)
+    } else {
+        currentAgent
+    }
 }
                                             }
                                         }
