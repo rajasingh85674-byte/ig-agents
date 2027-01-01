@@ -114,7 +114,7 @@ fun StudioDashboard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "${agent.name} (${if (agent.online) "ONLINE" else "OFFLINE"})",
+                            text = "${agent.name} (${if (agent.online) 'ONLINE' else 'OFFLINE'})",
                             fontWeight = FontWeight.SemiBold,
                             color = if (agent.online) Color(0xFF1B5E20) else Color(0xFF757575)
                         )
@@ -139,9 +139,9 @@ fun StudioDashboard(
                                     }
                                     agents = agents.map { currentAgent: StudioAgent ->
                                         if (currentAgent.id == agent.id) {
-                                            currentAgent.copy(lastReply = reply)
+                                            return@map currentAgent.copy(lastReply = reply)
                                         } else {
-                                            currentAgent
+                                            return@map currentAgent
                                         }
                                     }
                                 }
