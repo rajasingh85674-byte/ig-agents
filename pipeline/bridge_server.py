@@ -32,10 +32,16 @@ import json as _json
 from pathlib import Path as _Path
 try:
     from pipeline.youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
+except ImportError:
+    from .youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
+
+try:
     from pipeline.ai_studio import generate_metadata
-except Exception:
-    from youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
-    from ai_studio import generate_metadata
+except ImportError:
+    try:
+        from ai_studio import generate_metadata
+    except ImportError:
+        generate_metadata = None
 
 def _studio_ext_dispatch(path: str, query: dict, body: dict):
     hist = _Path(__file__).resolve().parent / "upload_history.json"
@@ -249,10 +255,8 @@ import json
 from pathlib import Path as _Path
 try:
     from pipeline.youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
-    from pipeline.ai_studio import generate_metadata
-except Exception:
-    from youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
-    from ai_studio import generate_metadata
+except ImportError:
+    from .youtube_studio_ext import list_recent_comments, reply_to_comment, get_video_stats
 
 def _studio_ext_dispatch(path: str, query: dict, body: dict):
     hist = _Path(__file__).resolve().parent / "upload_history.json"
@@ -281,3 +285,15 @@ def studio_generate_pipeline(mode: str = "queue_check") -> dict:
     q_dir = Path("queue")
     files = sorted([f.name for f in q_dir.glob("*.mp4")]) if q_dir.exists() else []
     return {"ok": True, "mode": mode, "queued_mp4": files}
+
+def main():
+    import os
+    from http.server import ThreadingHTTPServer
+    host = os.environ.get("BRIDGE_HOST", "127.0.0.1")
+    port = int(os.environ.get("BRIDGE_PORT", "8766"))
+    handler = globals().get("BridgeHandler") or globals().get("Handler")
+    if handler is None:
+        raise RuntimeError("No HTTP request handler found in bridge_server.py")
+    server = ThreadingHTTPServer((host, port), handler)
+    print(f"Bridge listening on http://{host}:{port}", flush=True)
+    server.serve_forever()

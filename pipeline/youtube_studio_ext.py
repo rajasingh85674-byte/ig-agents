@@ -1,7 +1,10 @@
 import json
 from pathlib import Path
 from googleapiclient.http import MediaFileUpload
-from youtube_upload import get_service
+try:
+    from pipeline.youtube_upload import get_service
+except ImportError:
+    from .youtube_upload import get_service
 
 REPO = Path(__file__).resolve().parents[1]
 HISTORY = REPO / "pipeline" / "upload_history.json"
