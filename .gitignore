@@ -24,3 +24,4 @@ shots_clips_fixed/
 pipeline/queue/
 pipeline/*.log
 _archive_non_apk/
+_keep_yt/
