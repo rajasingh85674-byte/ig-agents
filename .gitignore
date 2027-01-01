@@ -44,3 +44,6 @@ secrets/*
 secrets/
 audit_dump.txt
 *.apk
+*.jks
+*.keystore
+local.properties
