@@ -36,3 +36,7 @@ logs/
 workspace/
 queued_mp4/
 metadata/
+
+# Keep secrets directory empty in Git
+secrets/*
+!secrets/.gitkeep
