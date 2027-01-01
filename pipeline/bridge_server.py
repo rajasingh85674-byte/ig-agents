@@ -1,3 +1,4 @@
+import os
 from urllib.parse import unquote
 import json, subprocess, time
 from pathlib import Path
@@ -55,7 +56,6 @@ def _studio_ext_dispatch(path: str, query: dict, body: dict):
     if path == "/api/stats":
         ids = [x.strip() for x in (query.get("ids") or [""])[0].split(",") if x.strip()]
         return 200, {"items": get_video_stats(ids)}
-    if path == "/api/ai-meta":
         return 200, generate_metadata(body.get("topic", "comedy reel"), body.get("style", "comedy reel"))
     return None
 
@@ -70,6 +70,100 @@ def _resolve_media_path(raw_path):
         return cand
     return None
 
+
+def _yt_channel_cfg(root: Path, job_id: str = "COMEDY_0001") -> dict:
+    mp4_p = root / "queued_mp4" / f"{job_id}.mp4"
+    sec_p = root / "secrets" / "client_secret.json"
+    tok_p = root / "secrets" / "token.json"
+    missing = []
+    if not (sec_p.exists() and sec_p.stat().st_size > 0):
+        missing.append("secrets/client_secret.json")
+    if not (tok_p.exists() and tok_p.stat().st_size > 0):
+        missing.append("secrets/token.json")
+    if not (mp4_p.exists() and mp4_p.stat().st_size > 0):
+        missing.append(f"queued_mp4/{job_id}.mp4")
+    return {
+        "job_id": job_id,
+        "category_id": "23",
+        "default_language": "hi",
+        "privacy_status": "private",
+        "made_for_kids": False,
+        "mp4_size_bytes": mp4_p.stat().st_size if mp4_p.exists() else 0,
+        "missing_items": missing,
+        "ready_for_private_upload": len(missing) == 0,
+    }
+
+
+def _yt_channel_cfg_safe(root: Path, job_id: str = "COMEDY_0001") -> dict:
+    mp4_p = root / "queued_mp4" / f"{job_id}.mp4"
+    sec_p = root / "secrets" / "client_secret.json"
+    tok_p = root / "secrets" / "token.json"
+    missing = []
+    if not (sec_p.exists() and sec_p.stat().st_size > 0):
+        missing.append("secrets/client_secret.json")
+    if not (tok_p.exists() and tok_p.stat().st_size > 0):
+        missing.append("secrets/token.json")
+    if not (mp4_p.exists() and mp4_p.stat().st_size > 0):
+        missing.append(f"queued_mp4/{job_id}.mp4")
+    return {
+        "job_id": job_id,
+        "category_id": "23",
+        "default_language": "hi",
+        "privacy_status": "private",
+        "made_for_kids": False,
+        "mp4_size_bytes": mp4_p.stat().st_size if mp4_p.exists() else 0,
+        "missing_items": missing,
+        "ready_for_private_upload": len(missing) == 0,
+    }
+
+
+def _yt_channel_cfg_live(root: Path, job_id: str = "COMEDY_0001") -> dict:
+    mp4_p = root / "queued_mp4" / f"{job_id}.mp4"
+    sec_p = root / "secrets" / "client_secret.json"
+    tok_p = root / "secrets" / "token.json"
+    missing = []
+    if not (sec_p.exists() and sec_p.stat().st_size > 0):
+        missing.append("secrets/client_secret.json")
+    if not (tok_p.exists() and tok_p.stat().st_size > 0):
+        missing.append("secrets/token.json")
+    if not (mp4_p.exists() and mp4_p.stat().st_size > 0):
+        missing.append(f"queued_mp4/{job_id}.mp4")
+    return {
+        "job_id": job_id,
+        "category_id": "23",
+        "default_language": "hi",
+        "privacy_status": "private",
+        "made_for_kids": False,
+        "mp4_size_bytes": mp4_p.stat().st_size if mp4_p.exists() else 0,
+        "missing_items": missing,
+        "ready_for_private_upload": len(missing) == 0,
+    }
+
+
+def _yt_cfg_runtime(job_id: str = "COMEDY_0001") -> dict:
+    from pathlib import Path as _P
+    root = _P.cwd()
+    mp4_p = root / "queued_mp4" / f"{job_id}.mp4"
+    sec_p = root / "secrets" / "client_secret.json"
+    tok_p = root / "secrets" / "token.json"
+    missing = []
+    if not (sec_p.exists() and sec_p.stat().st_size > 0):
+        missing.append("secrets/client_secret.json")
+    if not (tok_p.exists() and tok_p.stat().st_size > 0):
+        missing.append("secrets/token.json")
+    if not (mp4_p.exists() and mp4_p.stat().st_size > 0):
+        missing.append(f"queued_mp4/{job_id}.mp4")
+    return {
+        "job_id": job_id,
+        "category_id": "23",
+        "default_language": "hi",
+        "privacy_status": "private",
+        "made_for_kids": False,
+        "mp4_size_bytes": mp4_p.stat().st_size if mp4_p.exists() else 0,
+        "missing_items": missing,
+        "ready_for_private_upload": len(missing) == 0,
+    }
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -78,6 +172,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         try:
+            if self.path.startswith("/api/dashboard") and isinstance(body, (bytes, bytearray)):
+                try:
+                    import json as _j; from pathlib import Path as _P
+                    _d = _j.loads(body.decode("utf-8"))
+                    if isinstance(_d, dict) and not _d.get("youtube_channel_config"):
+                        _jid = _d.get("job_id") or "COMEDY_0001"
+                        _r = _P.cwd()
+                        _miss = [k for k, fp in [("secrets/client_secret.json", _r/"secrets/client_secret.json"), ("secrets/token.json", _r/"secrets/token.json"), (f"queued_mp4/{_jid}.mp4", _r/"queued_mp4"/f"{_jid}.mp4")] if not (fp.exists() and fp.stat().st_size > 0)]
+                        _mp4 = _r/"queued_mp4"/f"{_jid}.mp4"
+                        _d["youtube_channel_config"] = {"job_id": _jid, "category_id": "23", "default_language": "hi", "privacy_status": "private", "made_for_kids": False, "mp4_size_bytes": _mp4.stat().st_size if _mp4.exists() else 0, "missing_items": _miss, "ready_for_private_upload": len(_miss) == 0}
+                        body = _j.dumps(_d).encode("utf-8")
+                except Exception:
+                    pass
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
             return
@@ -97,6 +204,19 @@ class Handler(BaseHTTPRequestHandler):
             self._is_head = False
 
     def do_GET(self):
+        if self.path.split("?", 1)[0] == "/api/dashboard":
+            from pipeline.app_payload import build_app_dashboard
+            payload = build_app_dashboard(Path(__file__).resolve().parents[1])
+            if isinstance(payload, dict):
+                payload.setdefault("youtube_channel_config", _yt_channel_cfg_safe(Path.cwd(), payload.get("job_id") or "COMEDY_0001"))
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if self.path.startswith("/media/"):
             fp = _resolve_media_path(self.path)
             if not fp:
@@ -248,7 +368,10 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print("Bridge running at http://127.0.0.1:8766")
-    HTTPServer(("127.0.0.1", 8766), Handler).serve_forever()
+    _port = int(os.environ.get("BRIDGE_PORT", "8766"))
+    HTTPServer.allow_reuse_address = True
+    print(f"Bridge running at http://127.0.0.1:{_port}", flush=True)
+    HTTPServer(("127.0.0.1", _port), Handler).serve_forever()
 
 # __STUDIO_EXT_ROUTES__
 import json
@@ -297,3 +420,18 @@ def main():
     server = ThreadingHTTPServer((host, port), handler)
     print(f"Bridge listening on http://{host}:{port}", flush=True)
     server.serve_forever()
+
+
+try:
+    import pipeline.app_payload as _ap
+    if hasattr(_ap, "build_app_dashboard") and not getattr(_ap.build_app_dashboard, "_yt_wrapped", False):
+        _orig_build = _ap.build_app_dashboard
+        def _wrapped_build(*args, **kwargs):
+            _res = _orig_build(*args, **kwargs)
+            if isinstance(_res, dict):
+                _res.setdefault("youtube_channel_config", _yt_cfg_runtime(_res.get("job_id") or "COMEDY_0001"))
+            return _res
+        _wrapped_build._yt_wrapped = True
+        _ap.build_app_dashboard = _wrapped_build
+except Exception:
+    pass

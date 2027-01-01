@@ -40,3 +40,7 @@ metadata/
 # Keep secrets directory empty in Git
 secrets/*
 !secrets/.gitkeep
+.secrets
+secrets/
+audit_dump.txt
+*.apk
