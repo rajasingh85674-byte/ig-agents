@@ -1,3 +1,4 @@
+from urllib.parse import unquote
 import json, subprocess, time
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -52,6 +53,17 @@ def _studio_ext_dispatch(path: str, query: dict, body: dict):
         return 200, generate_metadata(body.get("topic", "comedy reel"), body.get("style", "comedy reel"))
     return None
 
+
+def _resolve_media_path(raw_path):
+    import os
+    clean = unquote(raw_path.split("?", 1)[0])
+    rel = clean.removeprefix("/media/").removeprefix("media/").lstrip("/")
+    root = os.path.realpath(os.path.expanduser("~/ig-agents/media"))
+    cand = os.path.realpath(os.path.join(root, rel))
+    if cand.startswith(root + os.sep) and os.path.isfile(cand):
+        return cand
+    return None
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -59,7 +71,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            return
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -68,7 +83,65 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
+    def do_HEAD(self):
+        self._is_head = True
+        try:
+            self.do_GET()
+        finally:
+            self._is_head = False
+
     def do_GET(self):
+        if self.path.startswith("/media/"):
+            fp = _resolve_media_path(self.path)
+            if not fp:
+                self.send_response(404)
+                self.end_headers()
+                return
+            import os
+            size = os.path.getsize(fp)
+            ctype = "video/mp4" if fp.endswith(".mp4") else "application/octet-stream"
+            if getattr(self, "_is_head", False):
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(size))
+                self.end_headers()
+                return
+            rng = self.headers.get("Range")
+            if rng and rng.startswith("bytes="):
+                spec = rng.split("=", 1)[1].split(",", 1)[0]
+                a, b = (spec.split("-", 1) + [""])[:2]
+                start = int(a) if a else 0
+                end = min(int(b) if b else size - 1, size - 1)
+                length = max(0, end - start + 1)
+                self.send_response(206)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.send_header("Content-Length", str(length))
+                self.end_headers()
+                with open(fp, "rb") as f:
+                    f.seek(start)
+                    rem = length
+                    while rem > 0:
+                        chunk = f.read(min(65536, rem))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        rem -= len(chunk)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(size))
+            self.end_headers()
+            with open(fp, "rb") as f:
+                while True:
+                    chunk = f.read(65536)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+            return
         from urllib.parse import urlparse, parse_qs
         _u = urlparse(self.path)
         _ext = _studio_ext_dispatch(_u.path, parse_qs(_u.query), {})
@@ -196,3 +269,15 @@ def _studio_ext_dispatch(path: str, query: dict, body: dict):
     if path == "/api/ai-meta":
         return 200, generate_metadata(body.get("topic", "comedy reel"), body.get("style", "comedy reel"))
     return None
+
+
+def studio_chat_reply(msg: str) -> str:
+    m = (msg or "").strip()
+    if not m:
+        return "Topic ya command likhiye."
+    return f"Hook/Script draft: {m} | 1) 3s hook 2) punchline 3) queue check"
+
+def studio_generate_pipeline(mode: str = "queue_check") -> dict:
+    q_dir = Path("queue")
+    files = sorted([f.name for f in q_dir.glob("*.mp4")]) if q_dir.exists() else []
+    return {"ok": True, "mode": mode, "queued_mp4": files}

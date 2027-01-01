@@ -1,0 +1,26 @@
+{
+  "scenes": {
+    "scene1": "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/scene1.png",
+    "scene2": "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/scene2.png"
+  },
+  "characters": {
+    "bittu": "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000022882119e6adaa83188d8f7.png",
+    "padosi": "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000007fc8211a2ab5e5f9f7f3bbb.png",
+    "bhai": "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000030208211b0d33e3b5792dc19.png"
+  },
+  "props": [
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000032d4821196254ddffd9d758b.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_000000004770821182b0044e86a24679.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000051f082119ce53f20577f99f7.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000052808211bf5241290cea3940.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_000000006dfc8210b49e6039bc0f49d9.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_0000000091bc8211bff4c10b340187c8.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000943482118dac13d72c73ea40.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000c4108211bc964cf58a8d7c6e.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000c6fc8211945e86913a56e75d.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000d6d0821192c412d46f2a2706.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000dfa482118fc75f0ef7504f55.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000e034820a804ee7c45a21c147.png",
+    "/data/data/com.termux/files/home/ankit-studio-apk/assets/anime/file_00000000f2088211aeb3f243d7947b48.png"
+  ]
+}
