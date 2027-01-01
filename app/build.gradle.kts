@@ -8,10 +8,7 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = \"1.5.14\"
-    }
-    namespace = "com.ankit.studio"
+namespace = "com.ankit.studio"
     compileSdk = 35
 
     defaultConfig {
