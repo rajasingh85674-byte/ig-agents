@@ -75,6 +75,25 @@ def run_voice(text: str):
         })
         json.dump(items, open(DATA_FILE, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
         return {"ok": True, "plan": plan, "reply": f"रील {idx+1} को {sec}s ट्रिम करके सेव कर दिया।"}
+    
+def upload_youtube_video(video_path, title="AI Studio Reel", description="Uploaded via Voice AI Studio", privacy="unlisted"):
+    token_path = os.path.join(ROOT, "token.json")
+    if not os.path.exists(token_path):
+        return False, "token.json नहीं मिला; पहले YouTube OAuth पूरा करें।"
+    try:
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        from googleapiclient.http import MediaFileUpload
+    except Exception:
+        return False, "google-api-python-client इंस्टॉल नहीं है।"
+    creds = Credentials.from_authorized_user_file(token_path, ["https://www.googleapis.com/auth/youtube.upload"])
+    yt = build("youtube", "v3", credentials=creds)
+    body = {"snippet": {"title": title[:95], "description": description, "categoryId": "22"}, "status": {"privacyStatus": privacy}}
+    media = MediaFileUpload(video_path, mimetype="video/mp4", resumable=True)
+    resp = yt.videos().insert(part="snippet,status", body=body, media_body=media).execute()
+    return True, f"YouTube ID: {resp.get('id')} ({privacy})"
+
     if act == "upload_request":
-        return {"ok": True, "plan": plan, "reply": f"रील {idx+1} के लिए Dry-Run/Approval तैयार है।"}
+        ok_u, msg_u = upload_youtube_video(src, title=base.get("title", f"Reel {idx+1}"), privacy="unlisted")
+        return {"ok": ok_u, "plan": plan, "reply": msg_u}
     return {"ok": False, "plan": plan, "reply": f"सुना गया: {text}"}

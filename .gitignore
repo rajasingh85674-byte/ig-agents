@@ -11,3 +11,5 @@ data/.ig_env
 .env
 .ig_env
 data/.ig_env
+.secrets_local.py
+media/renders/
