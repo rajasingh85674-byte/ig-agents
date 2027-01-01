@@ -12,7 +12,7 @@ UPLOAD_TOKEN = CONFIG_DIR / "youtube-upload.json"
 MANUAL_ONLY = True
 AUTO_PUBLISH = False
 AGENT_PUBLISH = False
-EXPECTED_CHANNEL_ID = "UCTGDbnoFlhkW8D1IurvffSA"
+EXPECTED_CHANNEL_ID = "UCTGDbnoOFlhkW8D1IUrvfFsA"
 
 
 def compute_sha256(file_path: str) -> str:
