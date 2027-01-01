@@ -165,7 +165,10 @@ fun StudioDashboard(
                                             drafts = drafts.toMutableMap().apply { put(agent.id, "") }
                                             scope.launch {
                                                 val reply = withContext(Dispatchers.IO) { client.askAgent(agent.id, msg) }
-                                                agents = agents.map { if (it.id == agent.id) it.copy(lastReply = reply) else it }
+                                                val idx = agents.indexOfFirst { it.id == agent.id }
+if (idx >= 0) {
+    agents[idx] = agents[idx].copy(lastReply = reply)
+}
                                             }
                                         }
                                     },
