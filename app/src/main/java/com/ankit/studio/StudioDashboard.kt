@@ -50,7 +50,7 @@ fun StudioDashboard(
     var uploadStatus by remember { mutableStateOf("MANUAL_ONLY=True | AUTO_PUBLISH=False | AGENT_PUBLISH=False") }
     var videos by remember { mutableStateOf<List<String>>(emptyList()) }
     var agents by remember { mutableStateOf(initialAgents()) }
-    var drafts by remember { mutableStateOf>(emptyMap()) }
+    var drafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     LaunchedEffect(Unit) {
         val ok = withContext(Dispatchers.IO) {
