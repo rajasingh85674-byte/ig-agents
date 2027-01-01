@@ -1,0 +1,7 @@
+{
+  "channel_mode": "queued_quota_safe",
+  "platforms": ["youtube_shorts", "instagram_reels"],
+  "daily_upload_cap": 2,
+  "comment_replies": "draft_approval",
+  "secrets_dir": ".secrets"
+}
