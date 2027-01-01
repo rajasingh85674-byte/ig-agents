@@ -95,8 +95,8 @@ def gated_upload_draft(
         return {"ok": False, "reason": "UPLOAD_TOKEN_MISSING"}
 
     stats = fetch_channel_stats(str(READONLY_TOKEN))
-    actual_channel_id = _extract_channel_id(stats)
-    if actual_channel_id != EXPECTED_CHANNEL_ID:
+    actual_channel_id = (_extract_channel_id(stats) or "").strip()
+    if actual_channel_id != EXPECTED_CHANNEL_ID.strip():
         return {
             "ok": False,
             "reason": "CHANNEL_IDENTITY_MISMATCH",
