@@ -1,0 +1,13 @@
+{
+  "output_dir": "/sdcard/DCIM/AnkitStudio",
+  "fps": 30,
+  "resolution": "1080x1920",
+  "characters": [
+    {"id": "lead_1", "role": "comedian", "motion": "pan_zoom_talk"},
+    {"id": "lead_2", "role": "sidekick", "motion": "reaction_pop"}
+  ],
+  "audio": {
+    "duck_bgm": true,
+    "captions": true
+  }
+}
