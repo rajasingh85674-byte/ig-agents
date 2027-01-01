@@ -23,3 +23,4 @@ shots_clips_fixed/
 .env
 pipeline/queue/
 pipeline/*.log
+_archive_non_apk/
