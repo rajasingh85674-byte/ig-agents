@@ -24,6 +24,18 @@ def compute_sha256(file_path: str) -> str:
     return digest.hexdigest()
 
 
+def _extract_channel_id(stats: dict[str, Any]) -> str | None:
+    if stats.get("channel_id"):
+        return stats["channel_id"]
+    channel = stats.get("channel")
+    if isinstance(channel, dict) and channel.get("id"):
+        return channel["id"]
+    items = stats.get("items")
+    if isinstance(items, list) and items and isinstance(items[0], dict):
+        return items[0].get("id")
+    return None
+
+
 def get_channel_connection_status() -> dict[str, Any]:
     if not READONLY_TOKEN.exists():
         return {"connected": False, "reason": "READONLY_TOKEN_MISSING"}
@@ -82,9 +94,16 @@ def gated_upload_draft(
     if not UPLOAD_TOKEN.exists():
         return {"ok": False, "reason": "UPLOAD_TOKEN_MISSING"}
 
-    status = fetch_channel_stats(str(READONLY_TOKEN))
-    if not status.get("connected") or status.get("channel_id") != EXPECTED_CHANNEL_ID:
-        return {"ok": False, "reason": "CHANNEL_IDENTITY_MISMATCH"}
+    stats = fetch_channel_stats(str(READONLY_TOKEN))
+    actual_channel_id = _extract_channel_id(stats)
+    if actual_channel_id != EXPECTED_CHANNEL_ID:
+        return {
+            "ok": False,
+            "reason": "CHANNEL_IDENTITY_MISMATCH",
+            "expected": EXPECTED_CHANNEL_ID,
+            "actual": actual_channel_id,
+            "keys": list(stats.keys()) if isinstance(stats, dict) else None,
+        }
 
     check = verify_draft_manifest(manifest_path)
     if not check.get("ok"):
