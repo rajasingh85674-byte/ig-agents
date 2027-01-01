@@ -28,3 +28,11 @@ _keep_yt/
 agents/last_package.json
 agents/series_9parts_plan.json
 agents/video_library.jsonl
+
+# Runtime queues and logs
+jobs/
+history/
+logs/
+workspace/
+queued_mp4/
+metadata/
