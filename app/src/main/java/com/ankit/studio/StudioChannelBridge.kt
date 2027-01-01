@@ -1,41 +1,26 @@
 package com.ankit.studio
 
+import android.content.Context
 import com.chaquo.python.Python
-import org.json.JSONObject
+import com.chaquo.python.android.AndroidPlatform
 
-data class StudioChannelStatus(
-    val connected: Boolean,
-    val channelFound: Boolean,
-    val channelId: String?,
-    val channelName: String?,
-    val subscribers: String,
-    val totalViews: String,
-    val videoCount: String,
-    val uploadTokenPresent: Boolean,
-    val manualOnly: Boolean,
-    val autoPublish: Boolean,
-    val agentPublish: Boolean,
-)
+class StudioChannelBridge(private val appContext: Context) {
 
-object StudioChannelBridge {
-    fun fetchStatus(): StudioChannelStatus {
+    init {
+        if (!Python.isStarted()) {
+            Python.start(AndroidPlatform(appContext))
+        }
+    }
+
+    fun runGatedUploadDryRun(
+        manifestPath: String,
+        userConfirmed: Boolean,
+        dualFlagApproved: Boolean
+    ): String {
         val py = Python.getInstance()
-        val bridge = py.getModule("igbrain.studio_bridge")
-        val raw = bridge.callAttr("get_channel_connection_status").toString()
-        val json = JSONObject(raw)
-
-        return StudioChannelStatus(
-            connected = json.optBoolean("connected", false),
-            channelFound = json.optBoolean("channel_found", false),
-            channelId = json.optString("channel_id", "").ifEmpty { null },
-            channelName = json.optString("channel_name", "").ifEmpty { null },
-            subscribers = json.optString("subscribers", "0"),
-            totalViews = json.optString("total_views", "0"),
-            videoCount = json.optString("video_count", "0"),
-            uploadTokenPresent = json.optBoolean("upload_token_present", false),
-            manualOnly = json.optBoolean("manual_only", true),
-            autoPublish = json.optBoolean("auto_publish", false),
-            agentPublish = json.optBoolean("agent_publish", false),
-        )
+        val module = py.getModule("igbrain.studio_bridge")
+        return module
+            .callAttr("gated_upload_draft", manifestPath, userConfirmed, dualFlagApproved, true)
+            .toString()
     }
 }
