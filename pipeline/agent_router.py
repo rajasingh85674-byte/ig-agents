@@ -1,46 +1,67 @@
+import os
 from pathlib import Path
+from pipeline.job_io import now_iso, read_json, write_json_atomic
+from agents import (
+    planner_agent,
+    video_generator_agent,
+    metadata_agent,
+    studio_agent,
+    gatekeeper_agent,
+)
 
-ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
-AGENTS = {
-    "ceo": "Main CEO Agent",
-    "animated_video": "Animated Video Generator Agent",
-    "qa_guard": "QA & Guard Agent",
-    "publisher": "Publisher Bridge Agent",
-}
+def process_next_job() -> dict | None:
+    incoming_dir = REPO_ROOT / "jobs" / "incoming"
+    processing_dir = REPO_ROOT / "jobs" / "processing"
+    completed_dir = REPO_ROOT / "jobs" / "completed"
+    failed_dir = REPO_ROOT / "jobs" / "failed"
 
-def route_agent(agent_id: str, message: str) -> dict:
-    msg = str(message or "").strip()
-    if not msg:
-        return {"ok": False, "error": "Please enter a message."}
-    if agent_id not in AGENTS:
-        raise ValueError(f"Unknown agent: {agent_id}")
+    files = sorted(incoming_dir.glob("*.json"))
+    if not files:
+        return None
 
-    if agent_id == "ceo":
-        return {
-            "role": AGENTS[agent_id],
-            "message": msg,
-            "delegation": ["animated_video", "qa_guard", "publisher"],
-            "next_action": "WAITING_FOR_USER_REVIEW",
-        }
-    if agent_id == "animated_video":
-        return {
-            "role": AGENTS[agent_id],
-            "message": msg,
-            "render_engine": "render_real_edit.py",
-            "manifest": str(ROOT / "assets" / "cast_manifest.json"),
-            "output": "/sdcard/DCIM/AnkitStudio/",
-        }
-    if agent_id == "qa_guard":
-        return {
-            "role": AGENTS[agent_id],
-            "message": msg,
-            "auto_publish_allowed": False,
-            "requires_manual_approval": True,
-        }
-    return {
-        "role": AGENTS[agent_id],
-        "message": msg,
-        "bridge": "127.0.0.1:8766",
-        "upload_requires_confirmation": True,
-    }
+    src = files[0]
+    proc = processing_dir / src.name
+    os.replace(src, proc)
+
+    job = read_json(proc)
+    job["auto_publish_allowed"] = False
+    job["requires_manual_approval"] = True
+    job["updated_at"] = now_iso()
+
+    agent_name = job.get("next_agent") or job.get("agent") or "planner"
+    job["agent"] = agent_name
+
+    if agent_name == "planner":
+        job = planner_agent.run(job)
+    elif agent_name == "video_generator":
+        job = video_generator_agent.run(job, REPO_ROOT)
+    elif agent_name == "metadata":
+        job = metadata_agent.run(job, REPO_ROOT)
+    elif agent_name == "studio":
+        job = studio_agent.run(job, REPO_ROOT)
+    elif agent_name == "gatekeeper":
+        job = gatekeeper_agent.run(job, REPO_ROOT)
+    else:
+        job["status"] = "FAILED"
+        job["error"] = f"Unknown agent: {agent_name}"
+
+    job["updated_at"] = now_iso()
+    status = job.get("status")
+
+    if status in ("READY_FOR_MANUAL_UPLOAD",):
+        write_json_atomic(completed_dir / src.name, job)
+        proc.unlink(missing_ok=True)
+    elif status in ("FAILED", "REJECTED"):
+        write_json_atomic(failed_dir / src.name, job)
+        proc.unlink(missing_ok=True)
+    else:
+        # WAITING_FOR_PROVIDER या intermediate step: processing में सुरक्षित रखें
+        write_json_atomic(proc, job)
+
+    return job
+
+if __name__ == "__main__":
+    res = process_next_job()
+    print(res)
