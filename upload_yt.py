@@ -1,3 +1,4 @@
+import os
 import json
 from pathlib import Path
 from google.oauth2.credentials import Credentials
@@ -8,7 +9,7 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 creds = Credentials.from_authorized_user_file(str(Path.home() / "ig-agents/token.json"), SCOPES)
 yt = build("youtube", "v3", credentials=creds)
 
-video_path = "/sdcard/Download/6c3b8041.mp4"
+video_path = os.getenv("VIDEO_PATH", "media/renders/short_preview_9x16.mp4")
 body = {
     "snippet": {
         "title": "Chai time",
