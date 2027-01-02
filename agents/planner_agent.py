@@ -22,3 +22,11 @@ def copied(a, b) -> bool:
         if a.get(k) and b.get(k) and a.get(k) == b.get(k):
             return True
     return False
+
+def parse(text: str) -> dict:
+    if not text:
+        return {}
+    if isinstance(text, dict):
+        return text
+    s = str(text).strip()
+    return {"raw": s, "summary": s[:200]}
