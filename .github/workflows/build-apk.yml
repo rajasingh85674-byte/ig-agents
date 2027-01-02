@@ -74,7 +74,7 @@ jobs:
         with:
           path: |
             ~/.buildozer
-          key: igagents-buildozer-v2-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: igagents-buildozer-v3-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
 
       - name: Python Compile Check
         run: |
@@ -92,11 +92,19 @@ jobs:
 
       - name: Search Build Errors
         if: failure()
+        shell: bash
         run: |
-          grep -niE \
-          "error:|exception|traceback|failed|failure|could not|not found|unsupported|command failed" \
-          build.log | tail -100 || true
-          tail -250 build.log
+          echo "========== ROOT BUILD LOG =========="
+          if [ -f build.log ]; then
+            grep -niE \
+            "error:|exception|traceback|failed|failure|could not|not found|undefined reference|command failed" \
+            build.log | tail -150 || true
+            tail -250 build.log
+          fi
+          echo "========== BUILD DIRECTORY LOGS =========="
+          find .buildozer -type f \
+            \( -name "*.log" -o -name "build.log" \) \
+            -print 2>/dev/null || true
 
       - name: Upload Build Logs
         if: always()

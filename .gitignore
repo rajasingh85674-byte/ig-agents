@@ -1,3 +1,4 @@
+# Secrets
 .env
 .env.*
 secrets/
@@ -8,31 +9,18 @@ youtube_credentials.json
 *.pem
 *.key
 
-media/raw/*
-media/frames/*
-media/audio/*
-media/captions/*
-media/renders/*.mp4
-media/logs/*
-!media/raw/.gitkeep
-!media/frames/.gitkeep
-!media/audio/.gitkeep
-!media/captions/.gitkeep
-!media/renders/.gitkeep
-!media/logs/.gitkeep
-
-# Secrets & backups
-.ig_env
-.ig_env.*
-data/.ig_env
-*.bak
-token*.json*
+# Runtime
 __pycache__/
 *.pyc
-data/exports/
-# Runtime voice logs
+*.bak
+state.json
+
+# Voice logs
 data/voice_log.txt
 data/voice_log.txt.*
+
+# Temporary exports
+data/exports/*
 
 # Generated media
 media/raw/*
@@ -42,7 +30,7 @@ media/captions/*
 media/renders/*
 media/logs/*
 
-# Preserve directory structure
+# Preserve directories
 !media/raw/.gitkeep
 !media/frames/.gitkeep
 !media/audio/.gitkeep
@@ -50,11 +38,8 @@ media/logs/*
 !media/renders/.gitkeep
 !media/logs/.gitkeep
 
-# Generated video files
+# Generated videos
 *.mp4
 *.mov
 *.mkv
 *.webm
-
-# Temporary exports
-data/exports/*
