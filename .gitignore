@@ -30,3 +30,31 @@ token*.json*
 __pycache__/
 *.pyc
 data/exports/
+# Runtime voice logs
+data/voice_log.txt
+data/voice_log.txt.*
+
+# Generated media
+media/raw/*
+media/frames/*
+media/audio/*
+media/captions/*
+media/renders/*
+media/logs/*
+
+# Preserve directory structure
+!media/raw/.gitkeep
+!media/frames/.gitkeep
+!media/audio/.gitkeep
+!media/captions/.gitkeep
+!media/renders/.gitkeep
+!media/logs/.gitkeep
+
+# Generated video files
+*.mp4
+*.mov
+*.mkv
+*.webm
+
+# Temporary exports
+data/exports/*
