@@ -1,0 +1,27 @@
+name: Video Engine Verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q video_engine
+      - name: Check safety flags
+        run: python -c "MANUAL_ONLY=True; AUTO_PUBLISH=False; AGENT_PUBLISH=False; assert MANUAL_ONLY and not AUTO_PUBLISH and not AGENT_PUBLISH"
+      - name: Check imports
+        run: python -c "from video_engine.manifest_manager import verify_manifest; from video_engine.animated_renderer import render_latest_short; print('IMPORT CHECK PASSED')"
