@@ -1,0 +1,23 @@
+{
+  "series_no": 2,
+  "title": "Shaadi Ka Baraat Jugaad",
+  "characters": "Ankit & Mama",
+  "next_part": 2,
+  "episodes": [
+    {
+      "part": 1,
+      "title": "Ankit Panika - Shaadi Ka Baraat Jugaad (Part 1/10)",
+      "hook": "Part 1 Twist",
+      "line1": "Shaadi Ka Baraat Jugaad mein aaj naya kand ho gaya!",
+      "line2": "Agla scene dekh kar hasi nahi rukegi.",
+      "next_hook": "Part 2 mein asli pol khulegi!"
+    }
+  ],
+  "completed": [
+    {
+      "series_no": 1,
+      "title": "WiFi Gaya Toh Duniya Gayi",
+      "parts_count": 1
+    }
+  ]
+}
