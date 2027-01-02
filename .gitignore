@@ -43,3 +43,7 @@ media/logs/*
 *.mov
 *.mkv
 *.webm
+
+# Local env / secrets
+.ig_env
+data/.ig_env
