@@ -20,3 +20,13 @@ media/logs/*
 !media/captions/.gitkeep
 !media/renders/.gitkeep
 !media/logs/.gitkeep
+
+# Secrets & backups
+.ig_env
+.ig_env.*
+data/.ig_env
+*.bak
+token*.json*
+__pycache__/
+*.pyc
+data/exports/
