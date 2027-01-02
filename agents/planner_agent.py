@@ -14,3 +14,11 @@ def run(job: dict) -> dict:
     job["status"] = "PLANNED"
     job["next_agent"] = "video_generator"
     return job
+
+def copied(a, b) -> bool:
+    if not isinstance(a, dict) or not isinstance(b, dict):
+        return a == b
+    for k in ("title", "hook", "script", "caption", "text", "body"):
+        if a.get(k) and b.get(k) and a.get(k) == b.get(k):
+            return True
+    return False
